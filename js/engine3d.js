@@ -125,13 +125,13 @@
       const rng = createRng(20261225);
       this.points = [];
 
-      // 1a. Snowy hilltop sparkle base around the trunk (y = -1.16)
-      for (let i = 0; i < 160; i++) {
-        const r = Math.sqrt(rng()) * 1.05;
+      // 1a. Snowy hilltop sparkle base around the trunk (y = -1.18)
+      for (let i = 0; i < 150; i++) {
+        const r = Math.sqrt(rng()) * 1.02;
         const theta = rng() * Math.PI * 2;
         this.points.push({
           x: Math.cos(theta) * r,
-          y: -1.16 + (rng() - 0.5) * 0.02,
+          y: -1.18 + (rng() - 0.5) * 0.02,
           z: Math.sin(theta) * r,
           nx: 0,
           ny: 1,
@@ -141,17 +141,17 @@
           g: 205,
           b: 240,
           char: rng() > 0.65 ? "·" : ".",
-          revealTime: 0.15 + (r / 1.05) * 0.7,
+          revealTime: 0.15 + (r / 1.02) * 0.7,
           glow: 0,
         });
       }
 
-      // 1b. Tree trunk (cylinder y = -1.16 to -0.82)
-      const trunkRows = 14;
+      // 1b. Clearly visible tree trunk (cylinder y = -1.18 to -0.72)
+      const trunkRows = 18;
       const trunkSegs = 22;
       for (let iy = 0; iy < trunkRows; iy++) {
         const t = iy / (trunkRows - 1);
-        const y = lerp(-1.16, -0.82, t);
+        const y = lerp(-1.18, -0.72, t);
         const radius = lerp(0.135, 0.105, t);
         for (let is = 0; is < trunkSegs; is++) {
           const theta = (is / trunkSegs) * Math.PI * 2;
@@ -165,9 +165,9 @@
             ny: 0.05,
             nz,
             type: "trunk",
-            r: 145,
-            g: 92,
-            b: 54,
+            r: 150,
+            g: 96,
+            b: 56,
             char: null,
             revealTime: 0.35 + t * 0.7,
             glow: 0,
@@ -175,16 +175,16 @@
         }
       }
 
-      // 1c. Tall Slender Pine Foliage — 8 lush overlapping tiers (y = -0.90 to +1.38)
+      // 1c. Tall Slender Pine Foliage — lifted cleanly above the gift boxes (y = -0.74 to +1.42)
       const tiers = [
-        { yBot: -0.90, yTop: -0.44, rBot: 0.84, rTop: 0.44, branches: 9, rings: 17 },
-        { yBot: -0.56, yTop: -0.12, rBot: 0.75, rTop: 0.38, branches: 9, rings: 16 },
-        { yBot: -0.24, yTop:  0.18, rBot: 0.66, rTop: 0.32, branches: 8, rings: 15 },
-        { yBot:  0.06, yTop:  0.46, rBot: 0.56, rTop: 0.26, branches: 8, rings: 14 },
-        { yBot:  0.34, yTop:  0.72, rBot: 0.46, rTop: 0.20, branches: 7, rings: 13 },
-        { yBot:  0.60, yTop:  0.96, rBot: 0.36, rTop: 0.14, branches: 6, rings: 12 },
-        { yBot:  0.84, yTop:  1.18, rBot: 0.26, rTop: 0.08, branches: 6, rings: 11 },
-        { yBot:  1.06, yTop:  1.38, rBot: 0.16, rTop: 0.012, branches: 5, rings: 10 },
+        { yBot: -0.74, yTop: -0.32, rBot: 0.80, rTop: 0.42, branches: 9, rings: 16 },
+        { yBot: -0.43, yTop: -0.02, rBot: 0.72, rTop: 0.36, branches: 9, rings: 15 },
+        { yBot: -0.13, yTop:  0.26, rBot: 0.63, rTop: 0.30, branches: 8, rings: 15 },
+        { yBot:  0.15, yTop:  0.52, rBot: 0.54, rTop: 0.25, branches: 8, rings: 14 },
+        { yBot:  0.41, yTop:  0.76, rBot: 0.44, rTop: 0.19, branches: 7, rings: 13 },
+        { yBot:  0.65, yTop:  0.99, rBot: 0.34, rTop: 0.13, branches: 6, rings: 12 },
+        { yBot:  0.88, yTop:  1.21, rBot: 0.24, rTop: 0.075, branches: 6, rings: 11 },
+        { yBot:  1.10, yTop:  1.42, rBot: 0.15, rTop: 0.012, branches: 5, rings: 10 },
       ];
 
       tiers.forEach((tier, tierIdx) => {
@@ -206,7 +206,7 @@
             const nz = Math.sin(theta) * 0.88;
             const ny = 0.48;
 
-            const hNorm = clamp((y + 0.90) / 2.28, 0, 1);
+            const hNorm = clamp((y + 0.74) / 2.16, 0, 1);
 
             // Crisp winter snow resting along upper branch edges (inspired by reference photo)
             const isSnowTip =
@@ -243,12 +243,12 @@
       });
 
       // 1d. Spiral Gold Garland wrapping around the tall silhouette
-      const garlandSteps = 390;
-      const turns = 5.4;
+      const garlandSteps = 380;
+      const turns = 5.2;
       for (let i = 0; i < garlandSteps; i++) {
         const t = i / (garlandSteps - 1);
-        const y = lerp(-0.84, 1.26, t);
-        const coneR = lerp(0.84, 0.075, Math.pow(t, 0.93));
+        const y = lerp(-0.68, 1.30, t);
+        const coneR = lerp(0.80, 0.072, Math.pow(t, 0.93));
         const theta = t * Math.PI * 2 * turns;
 
         for (let strand = 0; strand < 2; strand++) {
@@ -276,9 +276,9 @@
       // 1e. Warm Glowing Hanging Lanterns (signature detail from reference photo)
       const lanternCount = 16;
       for (let i = 0; i < lanternCount; i++) {
-        const t = 0.07 + (i / lanternCount) * 0.80;
-        const y = lerp(-0.82, 1.15, t);
-        const coneR = lerp(0.86, 0.13, Math.pow(t, 0.93)) + 0.055;
+        const t = 0.06 + (i / lanternCount) * 0.80;
+        const y = lerp(-0.66, 1.20, t);
+        const coneR = lerp(0.82, 0.125, Math.pow(t, 0.93)) + 0.052;
         const theta = i * 2.39996; // golden angle for natural spiral spacing
         const lx = Math.cos(theta) * coneR;
         const lz = Math.sin(theta) * coneR;
@@ -334,8 +334,8 @@
       const lightCount = 85;
       for (let i = 0; i < lightCount; i++) {
         const t = 0.04 + rng() * 0.89;
-        const y = lerp(-0.84, 1.28, t);
-        const coneR = lerp(0.83, 0.08, Math.pow(t, 0.92)) + 0.038;
+        const y = lerp(-0.68, 1.32, t);
+        const coneR = lerp(0.79, 0.075, Math.pow(t, 0.92)) + 0.036;
         const theta = rng() * Math.PI * 2;
         const color = ornamentPalette[i % ornamentPalette.length];
 
@@ -358,8 +358,8 @@
         });
       }
 
-      // 1g. Glowing 3D Star at the tall apex (y = +1.48)
-      const starY = 1.48;
+      // 1g. Glowing 3D Star at the tall apex (y = +1.52)
+      const starY = 1.52;
       this.points.push({
         x: 0,
         y: starY,
@@ -419,13 +419,14 @@
         }
       }
 
-      // 1h. 3D Wrapped Gift Boxes around the base (y = -1.16)
+      // 1h. Compact, neat 3D Wrapped Gift Boxes around the base (y = -1.18)
+      // Sized proportionally smaller so there is clear breathing room below the tree!
       const gifts = [
-        { cx: -0.60, cz: -0.28, size: 0.22, boxColor: [230, 57, 70], ribbonColor: [255, 214, 70], reveal: 8.9 },
-        { cx:  0.58, cz: -0.25, size: 0.20, boxColor: [58, 134, 255], ribbonColor: [245, 248, 255], reveal: 9.2 },
-        { cx: -0.24, cz: -0.58, size: 0.18, boxColor: [181, 23, 158], ribbonColor: [255, 225, 110], reveal: 9.4 },
-        { cx:  0.30, cz:  0.54, size: 0.21, boxColor: [42, 157, 143], ribbonColor: [255, 92, 112], reveal: 9.6 },
-        { cx: -0.40, cz:  0.52, size: 0.19, boxColor: [244, 162, 97], ribbonColor: [220, 47, 65], reveal: 9.8 },
+        { cx: -0.56, cz: -0.24, size: 0.145, boxColor: [230, 57, 70], ribbonColor: [255, 214, 70], reveal: 8.9 },
+        { cx:  0.54, cz: -0.22, size: 0.135, boxColor: [58, 134, 255], ribbonColor: [245, 248, 255], reveal: 9.2 },
+        { cx: -0.24, cz: -0.52, size: 0.125, boxColor: [181, 23, 158], ribbonColor: [255, 225, 110], reveal: 9.4 },
+        { cx:  0.28, cz:  0.48, size: 0.140, boxColor: [42, 157, 143], ribbonColor: [255, 92, 112], reveal: 9.6 },
+        { cx: -0.38, cz:  0.46, size: 0.130, boxColor: [244, 162, 97], ribbonColor: [220, 47, 65], reveal: 9.8 },
       ];
       gifts.forEach((gift) => this._addGiftBox(gift));
     }
@@ -433,8 +434,8 @@
     _addGiftBox(gift) {
       const { cx, cz, size, boxColor, ribbonColor, reveal } = gift;
       const half = size * 0.5;
-      const yBottom = -1.16;
-      const steps = 6;
+      const yBottom = -1.18;
+      const steps = 4;
 
       const pushPoint = (lx, ly, lz, nx, ny, nz, isRibbon) => {
         const col = isRibbon ? ribbonColor : boxColor;
