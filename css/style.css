@@ -391,75 +391,114 @@ body {
   100% { box-shadow: 0 0 0 0 rgba(255, 143, 177, 0); }
 }
 
-/* ------------------------------------------------------- Tree stage --- */
+/* ------------------------------------------------------------ Terminal --- */
 .app-shell {
-  position: fixed;
-  inset: 0;
+  position: relative;
   z-index: 10;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 1.6s ease 0.2s;
-}
-
-body.revealed .app-shell {
-  opacity: 1;
-}
-
-/* Positioned by JS so the tree's trunk stands on the painted hilltop */
-.tree-stage {
-  position: absolute;
-  left: 0;
-  top: 0;
   width: 100%;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  pointer-events: none;
+  padding: 18px;
+  opacity: 0;
+  transform: scale(0.97) translateY(10px);
+  transition: opacity 1.4s ease 0.25s, transform 1.4s ease 0.25s;
+}
+
+body.revealed .app-shell {
+  opacity: 1;
+  transform: none;
+}
+
+.terminal-window {
+  width: min(980px, 100%);
+  height: min(860px, 100%);
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+    0 30px 80px rgba(0, 0, 0, 0.65),
+    0 0 70px rgba(110, 140, 255, 0.14);
+}
+
+.terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.window-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.dot.red { background: #ff6b81; }
+.dot.yellow { background: #ffd166; }
+.dot.green { background: #6ee7a8; }
+
+.terminal-title {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.canvas-stage {
+  flex: 1;
+  min-height: 0;
+  background: #040712;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  overflow: hidden;
 }
 
 #ascii-canvas {
   display: block;
   cursor: grab;
   touch-action: none;
-  pointer-events: auto;
 }
 
 #ascii-canvas:active {
   cursor: grabbing;
 }
 
-/* Floating controls (top-right) */
-.hud {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  right: 14px;
-  left: 14px;
+.terminal-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  pointer-events: none;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
   font-family: var(--mono);
   font-size: 12px;
-}
-
-.hud > * {
-  pointer-events: auto;
 }
 
 .status-group {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
   color: var(--muted);
-  background: rgba(8, 14, 50, 0.45);
-  border: 1px solid var(--border);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .status-dot {
@@ -482,9 +521,7 @@ body.revealed .app-shell {
 }
 
 .ctrl-btn {
-  background: rgba(8, 14, 50, 0.5);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -495,7 +532,7 @@ body.revealed .app-shell {
 }
 
 .ctrl-btn:hover {
-  background: rgba(40, 56, 130, 0.6);
+  background: rgba(255, 255, 255, 0.1);
   border-color: rgba(200, 180, 255, 0.45);
 }
 
@@ -774,15 +811,26 @@ body.revealed .app-shell {
 }
 
 /* --------------------------------------------------------- Responsive --- */
+@media (max-width: 1200px) {
+  .mell {
+    width: clamp(92px, 12vw, 132px);
+    left: 14px;
+    bottom: 64px;
+  }
+}
+
 @media (max-width: 600px) {
-  .hud { right: 8px; left: 8px; font-size: 11px; }
+  .app-shell { padding: 8px; }
+  .terminal-window { border-radius: 12px; }
+  .canvas-stage { padding: 4px; }
+  .terminal-footer { justify-content: center; padding: 8px 10px; }
   .status-group { display: none; }
-  .controls-group { margin-left: auto; }
-  .controls-group { justify-content: flex-end; max-width: 100%; gap: 6px; }
-  .ctrl-btn { padding: 5px 9px; font-size: 11px; }
+  .controls-group { justify-content: center; gap: 6px; }
+  .ctrl-btn { padding: 5px 10px; font-size: 11px; }
   .gift-stage { transform: scale(0.9); }
-  .mell { width: 96px; }
-  .mell-name { font-size: 13px; }
+  .mell { width: 82px; left: 10px; bottom: 56px; }
+  .mell-name { font-size: 12px; }
+  .mell-bubble { font-size: 12px; padding: 7px 11px; }
 }
 
 @media (max-height: 640px) {
@@ -811,4 +859,5 @@ body.revealed .app-shell {
 }
 .still .mell { opacity: 1; transform: none; }
 .still .mell-bubble { opacity: 1; transform: none; }
-.still .app-shell { opacity: 1; }
+.still.revealed .app-shell,
+body.revealed .app-shell { opacity: 1; transform: none; }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#071553" />
+  <meta name="theme-color" content="#071133" />
   <title>Merry Christmas 🎄 — A Gift Under the Stars</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- Painted night landscape (sky, moon, mountains, lake, hill, cabin) -->
+  <!-- Starry night sky backdrop -->
   <canvas id="sky-canvas" aria-hidden="true"></canvas>
 
   <!-- Romantic Gift Opening Screen -->
@@ -48,26 +48,38 @@
     </div>
   </div>
 
-  <!-- 3D ASCII tree standing on the hilltop of the painted scene -->
+  <!-- Main Glass Terminal ASCII Stage -->
   <main class="app-shell">
-    <div id="tree-stage" class="tree-stage">
-      <canvas id="ascii-canvas" aria-label="3D ASCII Christmas Tree Animation"></canvas>
-    </div>
+    <section class="terminal-window">
+      <header class="terminal-header">
+        <div class="window-dots" aria-hidden="true">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <div class="terminal-title">christmas_tree.js — 3D ASCII Renderer</div>
+      </header>
 
-    <div class="hud">
-      <div class="status-group">
-        <span class="status-dot"></span>
-        <span id="status-text">ready</span>
-        <span class="divider">•</span>
-        <span id="fps-counter">30 fps</span>
+      <div class="canvas-stage">
+        <canvas id="ascii-canvas" aria-label="3D ASCII Christmas Tree Animation"></canvas>
       </div>
-      <div class="controls-group">
-        <button id="btn-pause" class="ctrl-btn" type="button">⏸ Pause</button>
-        <button id="btn-restart" class="ctrl-btn" type="button">↻ Restart</button>
-        <button id="btn-mute" class="ctrl-btn" type="button">🔊 Mute</button>
-        <button id="btn-card" class="ctrl-btn accent" type="button">💌 Card</button>
-      </div>
-    </div>
+
+      <footer class="terminal-footer">
+        <div class="status-group">
+          <span class="status-dot"></span>
+          <span id="status-text">ready</span>
+          <span class="divider">•</span>
+          <span id="fps-counter">30 fps</span>
+        </div>
+
+        <div class="controls-group">
+          <button id="btn-pause" class="ctrl-btn" type="button">⏸ Pause</button>
+          <button id="btn-restart" class="ctrl-btn" type="button">↻ Restart</button>
+          <button id="btn-mute" class="ctrl-btn" type="button">🔊 Mute</button>
+          <button id="btn-card" class="ctrl-btn accent" type="button">💌 Card</button>
+        </div>
+      </footer>
+    </section>
   </main>
 
   <!-- Wish me mell: the character living in the scene -->

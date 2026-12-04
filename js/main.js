@@ -1,6 +1,6 @@
 // ============================================================================
 // Main Application Bootstrap
-// Connects the painted scene, 3D ASCII tree, audio, Wish me mell, and controls
+// Connects the starry sky, Glass Terminal 3D ASCII Renderer, audio, and Wish me mell
 // ============================================================================
 
 (function () {
@@ -12,7 +12,6 @@
 
   // DOM elements
   const canvas = document.getElementById("ascii-canvas");
-  const stage = document.getElementById("tree-stage");
   const skyCanvas = document.getElementById("sky-canvas");
   const startOverlay = document.getElementById("start-overlay");
   const openGiftBtn = document.getElementById("open-gift-btn");
@@ -46,22 +45,25 @@
   if (mellNameEl && mellCfg.name) mellNameEl.textContent = mellCfg.name;
 
   // ---------------------------------------------------------------------------
-  // Engine, renderer, audio
+  // Starry night sky backdrop behind the terminal window
   // ---------------------------------------------------------------------------
-  const BASE_ROWS = sceneCfg.rows || 48;
-  const BASE_COLS = sceneCfg.cols || 88;
+  const scene = skyCanvas && window.NightScene ? new window.NightScene(skyCanvas) : null;
+  if (scene) scene.start();
 
+  // ---------------------------------------------------------------------------
+  // 3D ASCII Christmas Tree Engine, Terminal Canvas Renderer & Audio
+  // ---------------------------------------------------------------------------
   const engine = new window.ChristmasTreeEngine({
-    cols: BASE_COLS,
-    rows: BASE_ROWS,
-    snowCount: sceneCfg.snowCount || 110,
-    autoRotateSpeed: sceneCfg.autoRotateSpeed ?? 0.65,
+    cols: sceneCfg.cols || 124,
+    rows: sceneCfg.rows || 54,
+    snowCount: sceneCfg.snowCount || 135,
+    autoRotateSpeed: sceneCfg.autoRotateSpeed ?? 0.58,
   });
 
   const renderer = new window.AsciiCanvasRenderer(canvas, engine, {
     targetFps: sceneCfg.targetFps || 30,
     enableGlow: sceneCfg.enableGlow !== false,
-    transparent: true,
+    transparent: false,
     bannerText: config.bannerText || "MERRY CHRISTMAS 2026",
     onFpsUpdate: (fps) => {
       if (fpsCounterEl) fpsCounterEl.textContent = `${fps} fps`;
@@ -78,56 +80,12 @@
   };
 
   // ---------------------------------------------------------------------------
-  // Place the ASCII tree so its trunk stands on the painted hilltop
-  // ---------------------------------------------------------------------------
-  // Fractions measured from the engine's projection (see engine3d.js):
-  //   star top ≈ 0.21 of canvas height, trunk base ≈ 0.725, tree ≈ 0.51 tall.
-  const TREE_HEIGHT_FRAC = 0.514;
-  const TREE_BASE_FRAC = 0.725;
-
-  function layoutTree(anchor) {
-    if (!anchor || !stage) return;
-    const canvasH = anchor.th / TREE_HEIGHT_FRAC;
-
-    // Narrow screens need fewer columns so the cells stay readable.
-    const wantCols = Math.round((window.innerWidth * 0.98) / ((0.56 * canvasH) / BASE_ROWS));
-    const cols = Math.max(56, Math.min(BASE_COLS, wantCols));
-    engine.resizeGrid(cols, BASE_ROWS);
-
-    stage.style.width = "100%";
-    stage.style.height = `${Math.round(canvasH)}px`;
-    stage.style.left = "0px";
-    stage.style.top = "0px";
-    renderer.resize();
-
-    // Fine-tune: align trunk base and tree centre with the anchor point.
-    const rect = canvas.getBoundingClientRect();
-    const stageRect = stage.getBoundingClientRect();
-    const baseY = rect.top + rect.height * TREE_BASE_FRAC;
-    const centerX = rect.left + rect.width / 2;
-    const dy = anchor.y - baseY;
-    const dx = anchor.x - centerX;
-    stage.style.top = `${Math.round(stageRect.top + dy)}px`;
-    stage.style.left = `${Math.round(dx)}px`;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Painted night landscape
-  // ---------------------------------------------------------------------------
-  const scene = skyCanvas && window.NightScene
-    ? new window.NightScene(skyCanvas, { onLayout: layoutTree })
-    : null;
-  if (scene) {
-    scene.start();
-    layoutTree(scene.anchor);
-  }
-
-  // ---------------------------------------------------------------------------
   // Wish me mell character
   // ---------------------------------------------------------------------------
-  const mellMessages = Array.isArray(mellCfg.messages) && mellCfg.messages.length
-    ? mellCfg.messages
-    : ["Merry Christmas! 🎄"];
+  const mellMessages =
+    Array.isArray(mellCfg.messages) && mellCfg.messages.length
+      ? mellCfg.messages
+      : ["Merry Christmas! 🎄"];
   let mellIndex = -1;
   let mellHideTimer = null;
   let mellTalkTimer = null;
@@ -143,7 +101,7 @@
   function mellHop() {
     if (!mellBtn) return;
     mellBtn.classList.remove("hop");
-    void mellBtn.offsetWidth; // restart animation
+    void mellBtn.offsetWidth;
     mellBtn.classList.add("hop");
     spawnHearts(4);
   }
@@ -182,13 +140,12 @@
     });
   }
 
-  // Greet on the intro screen
   setTimeout(() => {
     if (!hasOpened) mellSay(mellCfg.introMessage || "กดเปิดของขวัญเลยนะ~ 🎁", 6000);
   }, 1800);
 
   // ---------------------------------------------------------------------------
-  // Gift opening: lid flies off + light burst, then the scene fades in
+  // Gift opening sequence
   // ---------------------------------------------------------------------------
   const OPEN_ANIMATION_MS = 1500;
   let hasOpened = false;
@@ -197,11 +154,11 @@
     if (hasOpened) return;
     hasOpened = true;
 
-    // Audio must start inside the user gesture to satisfy autoplay policies
     if (!options.silent) audio.play();
 
     const reveal = () => {
       document.body.classList.add("revealed");
+      renderer.resize();
       renderer.restart();
       if (options.fastForward) engine.elapsed = options.fastForward;
       mellHop();
@@ -251,7 +208,7 @@
     });
   }
 
-  // Interactive drag-to-spin on the tree (mouse + touch)
+  // Interactive drag-to-spin on the ASCII canvas
   let isDragging = false;
   let lastPointerX = 0;
 
@@ -297,19 +254,24 @@
     }
   });
 
-  // Render an initial preview frame behind the start overlay
-  engine.renderFrame(config.bannerText || "MERRY CHRISTMAS 2026");
-  if (scene) layoutTree(scene.anchor);
+  // Responsive resize
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderer.resize(), 80);
+  });
 
-  // Preview/testing helpers: index.html?open=1 skips the intro (silent);
-  // &still=1 disables CSS animations/transitions (for static screenshots).
+  // Initial preview frame
+  engine.renderFrame(config.bannerText || "MERRY CHRISTMAS 2026");
+  renderer.resize();
+
+  // Preview/testing helpers: ?open=1 skips intro, &still=1 freezes CSS animations
   const params = new URLSearchParams(window.location.search);
   if (params.get("still")) document.documentElement.classList.add("still");
   if (params.get("open")) {
     startExperience({ instant: true, silent: true, fastForward: 12 });
   }
 
-  // Public API
   window.ChristmasApp = {
     config,
     engine,
