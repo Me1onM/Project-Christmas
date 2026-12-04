@@ -16,6 +16,12 @@
 
       this.targetFps = options.targetFps || 30;
       this.enableGlow = options.enableGlow !== false;
+      // Avoid expensive CPU per-glyph shadowBlur on iOS/iPadOS/touch browsers;
+      // radial blooms for Star, Moon & Cabin Window still render at full speed!
+      this.isTouchDevice =
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+        /iPad|iPhone|iPod/.test(navigator.userAgent);
+      this.useGlyphShadow = this.enableGlow && !this.isTouchDevice;
       this.bannerText = options.bannerText || "MERRY CHRISTMAS 2026";
       this.backgroundColor = options.backgroundColor || "#07090e";
       this.fontFamily =
@@ -222,14 +228,14 @@
         for (let c = 0; c < cols; c++) {
           const idx = rowOffset + c;
           const ch = chars[idx];
-          if (!ch || (this.enableGlow && glows[idx])) continue;
+          if (!ch || (this.useGlyphShadow && glows[idx])) continue;
           ctx.fillStyle = colors[idx];
           ctx.fillText(ch, c * cellW + cellW * 0.5, y);
         }
       }
 
-      // Pass 2: Glowing characters (star, moon highlights, lights, garland, banner)
-      if (this.enableGlow) {
+      // Pass 2: Per-glyph shadow glow on desktop GPUs
+      if (this.useGlyphShadow) {
         ctx.shadowBlur = Math.max(9, this.fontSize * 0.85);
         for (let r = 0; r < rows; r++) {
           const y = r * cellH + cellH * 0.5;
@@ -245,8 +251,10 @@
           }
         }
         ctx.shadowBlur = 0;
+      }
 
-        // Pass 3: Delicate foreground starlight diffraction rays on the tree star & moon sheen
+      // Pass 3: Delicate foreground starlight diffraction rays on the tree star
+      if (this.enableGlow) {
         this._drawForegroundSparkle(ctx, cellW, cellH);
       }
     }

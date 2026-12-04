@@ -41,6 +41,9 @@
       this.reducedMotion = window.matchMedia
         ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
         : false;
+      this.isTouchDevice =
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+        /iPad|iPhone|iPod/.test(navigator.userAgent);
 
       this.w = 0;
       this.h = 0;
@@ -328,9 +331,11 @@
       ];
 
       curtains.forEach((cur) => {
-        const steps = Math.max(90, Math.min(180, Math.round(w / 9)));
+        const steps = this.isTouchDevice
+          ? Math.max(44, Math.min(72, Math.round(w / 14)))
+          : Math.max(90, Math.min(180, Math.round(w / 9)));
         const span = cur.xEnd - cur.xStart;
-        const stripeW = ((span * w) / steps) * 2.15;
+        const stripeW = ((span * w) / steps) * (this.isTouchDevice ? 2.5 : 2.15);
 
         for (let i = 0; i <= steps; i++) {
           const u = i / steps;
