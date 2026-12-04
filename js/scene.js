@@ -1,7 +1,7 @@
 // ============================================================================
-// Romantic Starry Night Sky Backdrop
-// Pure atmospheric night sky behind the terminal frame & gift intro:
-// deep midnight gradient, soft Milky Way glow, twinkling stars, shooting stars.
+// Romantic Starry Night Sky
+// Rich multi-layer twinkling stars, violet-rose nebula glow, Milky Way band,
+// shooting stars, and floating dreamy bokeh lights.
 // ============================================================================
 
 (function (global) {
@@ -9,22 +9,12 @@
 
   const STAR_TINTS = [
     [255, 255, 255], // crisp white
-    [255, 242, 210], // warm gold
-    [186, 214, 255], // ice blue
-    [255, 206, 226], // soft rose
-    [214, 198, 255], // lavender
+    [255, 244, 214], // warm cream
+    [190, 215, 255], // icy blue
+    [255, 200, 220], // soft pink
+    [255, 226, 150], // starlight gold
+    [210, 190, 255], // lavender
   ];
-
-  function createRng(seed) {
-    let a = seed >>> 0;
-    return function () {
-      a |= 0;
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
 
   class NightScene {
     constructor(canvas) {
@@ -34,21 +24,20 @@
         ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
         : false;
 
-      this.w = 0;
-      this.h = 0;
-      this.dpr = 1;
-      this.backdrop = null;
       this.stars = [];
       this.shooting = [];
       this.bokeh = [];
-
+      this.nebula = null;
+      this.w = 0;
+      this.h = 0;
+      this.dpr = 1;
       this.parallaxX = 0;
       this.parallaxY = 0;
       this._targetPX = 0;
       this._targetPY = 0;
-      this._nextShoot = 2.8;
-      this._t = 0;
+      this._nextShoot = 2.2;
       this._last = 0;
+      this._t = 0;
       this._raf = null;
 
       this.resize();
@@ -73,38 +62,38 @@
       this.canvas.style.height = "100%";
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-      this._bakeBackdrop();
+      this._buildNebula();
       this._buildStars();
       this._buildBokeh();
       if (this.reducedMotion) this._draw();
     }
 
-    _bakeBackdrop() {
+    _buildNebula() {
       const off = document.createElement("canvas");
       off.width = Math.max(1, Math.round(this.w));
       off.height = Math.max(1, Math.round(this.h));
       const c = off.getContext("2d");
       const w = off.width;
       const h = off.height;
-      const rng = createRng(2026);
 
-      // Deep romantic midnight-blue to subtle twilight violet gradient
+      // Deep night sky -> dreamy violet -> warm rose glow at the horizon
       const sky = c.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, "#020514");
-      sky.addColorStop(0.5, "#071133");
-      sky.addColorStop(0.82, "#131742");
-      sky.addColorStop(1, "#22163c");
+      sky.addColorStop(0, "#03040d");
+      sky.addColorStop(0.45, "#0b0e2a");
+      sky.addColorStop(0.76, "#241545");
+      sky.addColorStop(1, "#4a1f4f");
       c.fillStyle = sky;
       c.fillRect(0, 0, w, h);
 
-      // Subtle atmospheric nebula clouds
-      const base = Math.max(w, h);
+      // Rich nebula glows
       const blobs = [
-        { x: 0.2, y: 0.25, r: 0.45, col: "70,110,240", a: 0.14 },
-        { x: 0.8, y: 0.22, r: 0.38, col: "120,90,230", a: 0.12 },
-        { x: 0.55, y: 0.72, r: 0.48, col: "220,95,165", a: 0.1 },
-        { x: 0.18, y: 0.84, r: 0.36, col: "110,80,200", a: 0.1 },
+        { x: 0.18, y: 0.28, r: 0.45, col: "120,80,220", a: 0.24 },
+        { x: 0.82, y: 0.20, r: 0.40, col: "60,130,255", a: 0.18 },
+        { x: 0.60, y: 0.62, r: 0.50, col: "255,90,170", a: 0.17 },
+        { x: 0.30, y: 0.85, r: 0.42, col: "255,140,110", a: 0.15 },
+        { x: 0.90, y: 0.75, r: 0.35, col: "150,90,255", a: 0.15 },
       ];
+      const base = Math.max(w, h);
       blobs.forEach((b) => {
         const g = c.createRadialGradient(
           b.x * w,
@@ -120,43 +109,44 @@
         c.fillRect(0, 0, w, h);
       });
 
-      // Faint background stardust so the sky feels deep without competing with the terminal
-      const dustCount = Math.min(420, Math.round((w * h) / 2800));
-      for (let i = 0; i < dustCount; i++) {
-        const x = rng() * w;
-        const y = rng() * h;
-        const a = 0.12 + rng() * 0.45;
-        const s = 0.5 + rng() * 0.9;
-        c.fillStyle = `rgba(225,235,255,${a})`;
-        c.fillRect(x, y, s, s);
-      }
+      // Diagonal Milky Way dust shimmer
+      c.save();
+      c.translate(w * 0.5, h * 0.5);
+      c.rotate(-0.55);
+      const band = c.createLinearGradient(0, -h * 0.18, 0, h * 0.18);
+      band.addColorStop(0, "rgba(200,190,255,0)");
+      band.addColorStop(0.5, "rgba(215,205,255,0.12)");
+      band.addColorStop(1, "rgba(200,190,255,0)");
+      c.fillStyle = band;
+      c.fillRect(-base, -h * 0.18, base * 2, h * 0.36);
+      c.restore();
 
-      this.backdrop = off;
+      this.nebula = off;
     }
 
     _buildStars() {
-      const rng = createRng(8842);
-      const total = Math.min(280, Math.max(120, Math.round((this.w * this.h) / 6200)));
+      const area = this.w * this.h;
+      const total = Math.min(900, Math.max(300, Math.round(area / 2300)));
       this.stars = [];
       for (let i = 0; i < total; i++) {
         const layer = i % 10 < 6 ? 0 : i % 10 < 9 ? 1 : 2;
-        const tint = STAR_TINTS[Math.floor(rng() * STAR_TINTS.length)];
+        const tint = STAR_TINTS[Math.floor(Math.random() * STAR_TINTS.length)];
         this.stars.push({
-          x: rng() * this.w,
-          y: rng() * this.h,
+          x: Math.random() * this.w,
+          y: Math.random() * this.h,
           layer,
-          r: [0.6, 1.0, 1.45][layer] * (0.75 + rng() * 0.65),
+          r: [0.55, 1.0, 1.6][layer] * (0.75 + Math.random() * 0.8),
           tint,
-          base: 0.35 + rng() * 0.55,
-          speed: 0.6 + rng() * 2.2,
-          phase: rng() * Math.PI * 2,
-          glint: layer === 2 && rng() < 0.65,
+          base: 0.42 + Math.random() * 0.56,
+          speed: 0.6 + Math.random() * 2.4,
+          phase: Math.random() * Math.PI * 2,
+          sparkle: layer === 2 && Math.random() < 0.72,
         });
       }
     }
 
     _buildBokeh() {
-      const n = Math.round(Math.min(18, Math.max(8, this.w / 90)));
+      const n = Math.round(Math.min(28, Math.max(12, this.w / 55)));
       this.bokeh = [];
       for (let i = 0; i < n; i++) {
         this.bokeh.push(this._newBokeh(true));
@@ -168,34 +158,33 @@
       return {
         x: Math.random() * this.w,
         y: randomY ? Math.random() * this.h : this.h + 30,
-        r: 7 + Math.random() * 18,
-        vy: 5 + Math.random() * 12,
-        sway: 8 + Math.random() * 14,
+        r: 7 + Math.random() * 22,
+        vy: 6 + Math.random() * 14,
+        sway: 8 + Math.random() * 18,
         phase: Math.random() * Math.PI * 2,
-        a: 0.03 + Math.random() * 0.06,
+        a: 0.045 + Math.random() * 0.085,
         tint,
       };
     }
 
-    _spawnShooting() {
+    _spawnShootingStar() {
       const fromLeft = Math.random() < 0.5;
-      const speed = 520 + Math.random() * 340;
-      const angle = (Math.PI / 180) * (20 + Math.random() * 22);
+      const speed = 520 + Math.random() * 380;
+      const angle = (Math.PI / 180) * (20 + Math.random() * 25);
       this.shooting.push({
-        x: fromLeft ? Math.random() * this.w * 0.45 : this.w * (0.55 + Math.random() * 0.45),
-        y: Math.random() * this.h * 0.38,
+        x: fromLeft ? Math.random() * this.w * 0.5 : this.w * (0.5 + Math.random() * 0.5),
+        y: Math.random() * this.h * 0.4,
         vx: Math.cos(angle) * speed * (fromLeft ? 1 : -1),
         vy: Math.sin(angle) * speed,
         life: 0,
-        max: 0.85 + Math.random() * 0.55,
-        len: 85 + Math.random() * 85,
+        max: 0.9 + Math.random() * 0.6,
+        len: 90 + Math.random() * 90,
       });
     }
 
     start() {
-      if (this._raf) return;
-      if (this.reducedMotion) {
-        this._draw();
+      if (this._raf || this.reducedMotion) {
+        if (this.reducedMotion) this._draw();
         return;
       }
       this._last = performance.now();
@@ -211,13 +200,14 @@
     }
 
     _update(dt) {
-      this.parallaxX += (this._targetPX - this.parallaxX) * Math.min(1, dt * 2.2);
-      this.parallaxY += (this._targetPY - this.parallaxY) * Math.min(1, dt * 2.2);
+      this.parallaxX += (this._targetPX - this.parallaxX) * Math.min(1, dt * 2.5);
+      this.parallaxY += (this._targetPY - this.parallaxY) * Math.min(1, dt * 2.5);
 
       this._nextShoot -= dt;
       if (this._nextShoot <= 0) {
-        this._spawnShooting();
-        this._nextShoot = 2.8 + Math.random() * 5.2;
+        this._spawnShootingStar();
+        if (Math.random() < 0.25) this._spawnShootingStar();
+        this._nextShoot = 2.2 + Math.random() * 4.2;
       }
 
       for (let i = this.shooting.length - 1; i >= 0; i--) {
@@ -237,30 +227,39 @@
 
     _draw() {
       const ctx = this.ctx;
-      const t = this._t;
-      const depth = [3, 8, 16];
-
       ctx.globalCompositeOperation = "source-over";
-      if (this.backdrop) ctx.drawImage(this.backdrop, 0, 0, this.w, this.h);
+      ctx.clearRect(0, 0, this.w, this.h);
+      if (this.nebula) ctx.drawImage(this.nebula, 0, 0, this.w, this.h);
 
-      // Twinkling stars
+      const t = this._t;
+      const depth = [4, 10, 20];
+
+      // Multi-tinted twinkling stars with halos & 4-point glints
       for (let i = 0; i < this.stars.length; i++) {
         const s = this.stars[i];
         const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
-        const a = s.base * (0.35 + 0.65 * tw);
+        const alpha = s.base * (0.4 + 0.6 * tw);
         const x = s.x + this.parallaxX * depth[s.layer];
         const y = s.y + this.parallaxY * depth[s.layer];
         const [r, g, b] = s.tint;
 
-        ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+        ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
         ctx.beginPath();
         ctx.arc(x, y, s.r, 0, Math.PI * 2);
         ctx.fill();
 
-        if (s.glint) {
-          const len = s.r * (4.5 + tw * 5.5);
-          ctx.strokeStyle = `rgba(${r},${g},${b},${a * 0.72})`;
-          ctx.lineWidth = 0.7;
+        if (s.layer === 2) {
+          const halo = ctx.createRadialGradient(x, y, 0, x, y, s.r * 6);
+          halo.addColorStop(0, `rgba(${r},${g},${b},${alpha * 0.48})`);
+          halo.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          ctx.fillStyle = halo;
+          ctx.fillRect(x - s.r * 6, y - s.r * 6, s.r * 12, s.r * 12);
+        }
+
+        if (s.sparkle) {
+          const len = s.r * (5 + tw * 6);
+          ctx.strokeStyle = `rgba(${r},${g},${b},${alpha * 0.85})`;
+          ctx.lineWidth = 0.75;
           ctx.beginPath();
           ctx.moveTo(x - len, y);
           ctx.lineTo(x + len, y);
@@ -270,14 +269,15 @@
         }
       }
 
-      // Soft warm bokeh lights
+      // Floating warm bokeh lights
       ctx.globalCompositeOperation = "lighter";
       for (let i = 0; i < this.bokeh.length; i++) {
         const b = this.bokeh[i];
-        const x = b.x + Math.sin(t * 0.55 + b.phase) * b.sway;
+        const x = b.x + Math.sin(t * 0.6 + b.phase) * b.sway;
         const g = ctx.createRadialGradient(x, b.y, 0, x, b.y, b.r);
         const [r, gg, bb] = b.tint;
         g.addColorStop(0, `rgba(${r},${gg},${bb},${b.a * 1.6})`);
+        g.addColorStop(0.7, `rgba(${r},${gg},${bb},${b.a})`);
         g.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -289,15 +289,15 @@
       for (let i = 0; i < this.shooting.length; i++) {
         const s = this.shooting[i];
         const k = 1 - s.life / s.max;
-        const sp = Math.hypot(s.vx, s.vy);
-        const tx = s.x - (s.vx / sp) * s.len;
-        const ty = s.y - (s.vy / sp) * s.len;
+        const speed = Math.hypot(s.vx, s.vy);
+        const tx = s.x - (s.vx / speed) * s.len;
+        const ty = s.y - (s.vy / speed) * s.len;
         const grad = ctx.createLinearGradient(s.x, s.y, tx, ty);
         grad.addColorStop(0, `rgba(255,255,255,${0.95 * k})`);
-        grad.addColorStop(0.35, `rgba(215,228,255,${0.45 * k})`);
-        grad.addColorStop(1, "rgba(190,210,255,0)");
+        grad.addColorStop(0.3, `rgba(255,220,240,${0.48 * k})`);
+        grad.addColorStop(1, "rgba(255,200,230,0)");
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
