@@ -1,7 +1,7 @@
 // ============================================================================
-// Romantic Starry Night Sky
-// Rich multi-layer twinkling stars, violet-rose nebula glow, Milky Way band,
-// shooting stars, and floating dreamy bokeh lights.
+// Deep Cobalt Starry Night Sky & Textured Milky Way (No Moon)
+// Astrophotography-inspired deep sapphire sky with mottled Milky Way clouds,
+// cosmic dust rifts, dense pinpoint stardust, twinkling hero stars & meteors.
 // ============================================================================
 
 (function (global) {
@@ -9,12 +9,27 @@
 
   const STAR_TINTS = [
     [255, 255, 255], // crisp white
-    [255, 244, 214], // warm cream
-    [190, 215, 255], // icy blue
-    [255, 200, 220], // soft pink
-    [255, 226, 150], // starlight gold
-    [210, 190, 255], // lavender
+    [224, 238, 255], // ice blue-white
+    [176, 212, 255], // sapphire starlight
+    [255, 246, 224], // soft warm white
+    [196, 224, 255], // pale cyan-blue
   ];
+
+  function createRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Approximate Gaussian random (-1..1 centered at 0)
+  function gauss(rng) {
+    return (rng() + rng() + rng() - 1.5) * 0.6667;
+  }
 
   class NightScene {
     constructor(canvas) {
@@ -24,20 +39,20 @@
         ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
         : false;
 
-      this.stars = [];
-      this.shooting = [];
-      this.bokeh = [];
-      this.nebula = null;
       this.w = 0;
       this.h = 0;
       this.dpr = 1;
+      this.skyLayer = null;
+      this.stars = [];
+      this.shooting = [];
+
       this.parallaxX = 0;
       this.parallaxY = 0;
       this._targetPX = 0;
       this._targetPY = 0;
-      this._nextShoot = 2.2;
-      this._last = 0;
+      this._nextShoot = 2.8;
       this._t = 0;
+      this._last = 0;
       this._raf = null;
 
       this.resize();
@@ -62,123 +77,186 @@
       this.canvas.style.height = "100%";
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-      this._buildNebula();
-      this._buildStars();
-      this._buildBokeh();
+      this._bakeSky();
+      this._buildLiveStars();
       if (this.reducedMotion) this._draw();
     }
 
-    _buildNebula() {
-      const off = document.createElement("canvas");
-      off.width = Math.max(1, Math.round(this.w));
-      off.height = Math.max(1, Math.round(this.h));
-      const c = off.getContext("2d");
-      const w = off.width;
-      const h = off.height;
+    // Evaluates a point along the organic diagonal Milky Way spine (t in -0.15..1.15)
+    _milkySpine(t) {
+      const w = this.w;
+      const h = this.h;
+      const x = w * (0.18 + t * 0.56) + Math.sin(t * 4.2 + 0.5) * w * 0.032;
+      const y = h * (-0.05 + t * 1.1) + Math.cos(t * 3.1) * h * 0.018;
+      return [x, y];
+    }
 
-      // Deep night sky -> dreamy violet -> warm rose glow at the horizon
+    _bakeSky() {
+      const off = document.createElement("canvas");
+      off.width = Math.max(1, Math.round(this.w * this.dpr));
+      off.height = Math.max(1, Math.round(this.h * this.dpr));
+      const c = off.getContext("2d");
+      c.scale(this.dpr, this.dpr);
+
+      const w = this.w;
+      const h = this.h;
+      const rng = createRng(20261224);
+
+      // 1. Rich deep sapphire / royal cobalt night sky gradient
       const sky = c.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, "#03040d");
-      sky.addColorStop(0.45, "#0b0e2a");
-      sky.addColorStop(0.76, "#241545");
-      sky.addColorStop(1, "#4a1f4f");
+      sky.addColorStop(0, "#020922");
+      sky.addColorStop(0.35, "#04123c");
+      sky.addColorStop(0.72, "#071e58");
+      sky.addColorStop(1, "#0a286c");
       c.fillStyle = sky;
       c.fillRect(0, 0, w, h);
 
-      // Rich nebula glows
-      const blobs = [
-        { x: 0.18, y: 0.28, r: 0.45, col: "120,80,220", a: 0.24 },
-        { x: 0.82, y: 0.20, r: 0.40, col: "60,130,255", a: 0.18 },
-        { x: 0.60, y: 0.62, r: 0.50, col: "255,90,170", a: 0.17 },
-        { x: 0.30, y: 0.85, r: 0.42, col: "255,140,110", a: 0.15 },
-        { x: 0.90, y: 0.75, r: 0.35, col: "150,90,255", a: 0.15 },
-      ];
-      const base = Math.max(w, h);
-      blobs.forEach((b) => {
-        const g = c.createRadialGradient(
-          b.x * w,
-          b.y * h,
-          0,
-          b.x * w,
-          b.y * h,
-          b.r * base
-        );
-        g.addColorStop(0, `rgba(${b.col},${b.a})`);
-        g.addColorStop(1, `rgba(${b.col},0)`);
+      // Subtle atmospheric depth vignette toward upper corners
+      const vig = c.createRadialGradient(w * 0.48, h * 0.52, Math.min(w, h) * 0.1, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+      vig.addColorStop(0, "rgba(24, 72, 168, 0.14)");
+      vig.addColorStop(1, "rgba(1, 5, 20, 0.34)");
+      c.fillStyle = vig;
+      c.fillRect(0, 0, w, h);
+
+      // 2. Mottled, organic Milky Way cloud clusters (top-left -> bottom-right)
+      const bandWidth = Math.min(w, h) * 0.24;
+
+      const drawCloud = (cx, cy, rx, ry, rot, rgb, alpha) => {
+        c.save();
+        c.translate(cx, cy);
+        c.rotate(rot);
+        c.scale(1, ry / rx);
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g.addColorStop(0, `rgba(${rgb},${alpha})`);
+        g.addColorStop(0.55, `rgba(${rgb},${alpha * 0.38})`);
+        g.addColorStop(1, `rgba(${rgb},0)`);
         c.fillStyle = g;
-        c.fillRect(0, 0, w, h);
-      });
+        c.beginPath();
+        c.arc(0, 0, rx, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      };
 
-      // Diagonal Milky Way dust shimmer
-      c.save();
-      c.translate(w * 0.5, h * 0.5);
-      c.rotate(-0.55);
-      const band = c.createLinearGradient(0, -h * 0.18, 0, h * 0.18);
-      band.addColorStop(0, "rgba(200,190,255,0)");
-      band.addColorStop(0.5, "rgba(215,205,255,0.12)");
-      band.addColorStop(1, "rgba(200,190,255,0)");
-      c.fillStyle = band;
-      c.fillRect(-base, -h * 0.18, base * 2, h * 0.36);
-      c.restore();
+      // Broad outer azure Milky Way veil
+      for (let i = 0; i < 65; i++) {
+        const t = -0.05 + (i / 64) * 1.1;
+        const [sx, sy] = this._milkySpine(t);
+        const ox = gauss(rng) * bandWidth * 0.75;
+        const oy = gauss(rng) * bandWidth * 0.45;
+        const rx = bandWidth * (0.45 + rng() * 0.65);
+        const ry = rx * (0.45 + rng() * 0.45);
+        drawCloud(sx + ox, sy + oy, rx, ry, 0.8 + (rng() - 0.5) * 0.8, "34,92,205", 0.085);
+      }
 
-      this.nebula = off;
+      // Luminous bright mottled nebula knots along the core
+      for (let i = 0; i < 95; i++) {
+        const t = rng();
+        const [sx, sy] = this._milkySpine(t);
+        const ox = gauss(rng) * bandWidth * 0.48;
+        const oy = gauss(rng) * bandWidth * 0.32;
+        const rx = bandWidth * (0.14 + rng() * 0.34);
+        const ry = rx * (0.5 + rng() * 0.5);
+        const col = rng() > 0.35 ? "78,142,248" : "138,188,255";
+        drawCloud(sx + ox, sy + oy, rx, ry, rng() * Math.PI, col, 0.065 + rng() * 0.05);
+      }
+
+      // Organic dark cosmic dust rifts carving texture inside the Milky Way
+      for (let i = 0; i < 42; i++) {
+        const t = 0.05 + rng() * 0.9;
+        const [sx, sy] = this._milkySpine(t);
+        const ox = gauss(rng) * bandWidth * 0.36;
+        const oy = gauss(rng) * bandWidth * 0.25;
+        const rx = bandWidth * (0.12 + rng() * 0.24);
+        const ry = rx * (0.35 + rng() * 0.4);
+        drawCloud(sx + ox, sy + oy, rx, ry, 0.9 + (rng() - 0.5) * 0.9, "2,8,28", 0.28 + rng() * 0.16);
+      }
+
+      // 3. Dense photographic pinpoint stardust clustered along the Milky Way
+      const area = w * h;
+      const milkyStarCount = Math.min(4200, Math.max(1400, Math.round(area / 360)));
+      for (let i = 0; i < milkyStarCount; i++) {
+        const t = -0.05 + rng() * 1.1;
+        const [sx, sy] = this._milkySpine(t);
+        const spread = gauss(rng) * bandWidth * 1.15;
+        const perpX = Math.cos(0.95) * spread + (rng() - 0.5) * bandWidth * 0.25;
+        const perpY = -Math.sin(0.95) * spread * 0.65 + (rng() - 0.5) * bandWidth * 0.25;
+        const x = sx + perpX;
+        const y = sy + perpY;
+        if (x < 0 || x > w || y < 0 || y > h) continue;
+
+        const tint = STAR_TINTS[Math.floor(rng() * STAR_TINTS.length)];
+        const distNorm = Math.min(1, Math.abs(spread) / (bandWidth * 1.1));
+        const a = (0.14 + rng() * 0.72) * (1 - distNorm * 0.45);
+        const r = 0.35 + Math.pow(rng(), 2.8) * 1.05;
+
+        c.fillStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},${a})`;
+        if (r < 0.75) {
+          c.fillRect(x, y, r * 1.3, r * 1.3);
+        } else {
+          c.beginPath();
+          c.arc(x, y, r, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      // 4. Crisp background field stars evenly scattered across the entire sky
+      const fieldStarCount = Math.min(2200, Math.max(800, Math.round(area / 680)));
+      for (let i = 0; i < fieldStarCount; i++) {
+        const x = rng() * w;
+        const y = rng() * h;
+        const tint = STAR_TINTS[Math.floor(rng() * STAR_TINTS.length)];
+        const a = 0.18 + Math.pow(rng(), 1.6) * 0.78;
+        const r = 0.35 + Math.pow(rng(), 3.0) * 1.1;
+
+        c.fillStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},${a})`;
+        if (r < 0.75) {
+          c.fillRect(x, y, r * 1.35, r * 1.35);
+        } else {
+          c.beginPath();
+          c.arc(x, y, r, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      this.skyLayer = off;
     }
 
-    _buildStars() {
+    _buildLiveStars() {
+      const rng = createRng(91225);
       const area = this.w * this.h;
-      const total = Math.min(900, Math.max(300, Math.round(area / 2300)));
+      const total = Math.min(340, Math.max(140, Math.round(area / 4500)));
       this.stars = [];
+
       for (let i = 0; i < total; i++) {
-        const layer = i % 10 < 6 ? 0 : i % 10 < 9 ? 1 : 2;
-        const tint = STAR_TINTS[Math.floor(Math.random() * STAR_TINTS.length)];
+        const isHero = i % 9 === 0;
+        const layer = isHero ? 2 : i % 3 === 0 ? 1 : 0;
+        const tint = STAR_TINTS[Math.floor(rng() * STAR_TINTS.length)];
         this.stars.push({
-          x: Math.random() * this.w,
-          y: Math.random() * this.h,
+          x: rng() * this.w,
+          y: rng() * this.h,
           layer,
-          r: [0.55, 1.0, 1.6][layer] * (0.75 + Math.random() * 0.8),
+          r: isHero ? 1.25 + rng() * 0.85 : 0.65 + rng() * 0.55,
           tint,
-          base: 0.42 + Math.random() * 0.56,
-          speed: 0.6 + Math.random() * 2.4,
-          phase: Math.random() * Math.PI * 2,
-          sparkle: layer === 2 && Math.random() < 0.72,
+          base: isHero ? 0.78 + rng() * 0.22 : 0.4 + rng() * 0.48,
+          speed: 0.7 + rng() * 2.4,
+          phase: rng() * Math.PI * 2,
+          hero: isHero,
         });
       }
     }
 
-    _buildBokeh() {
-      const n = Math.round(Math.min(28, Math.max(12, this.w / 55)));
-      this.bokeh = [];
-      for (let i = 0; i < n; i++) {
-        this.bokeh.push(this._newBokeh(true));
-      }
-    }
-
-    _newBokeh(randomY) {
-      const tint = STAR_TINTS[Math.floor(Math.random() * STAR_TINTS.length)];
-      return {
-        x: Math.random() * this.w,
-        y: randomY ? Math.random() * this.h : this.h + 30,
-        r: 7 + Math.random() * 22,
-        vy: 6 + Math.random() * 14,
-        sway: 8 + Math.random() * 18,
-        phase: Math.random() * Math.PI * 2,
-        a: 0.045 + Math.random() * 0.085,
-        tint,
-      };
-    }
-
     _spawnShootingStar() {
       const fromLeft = Math.random() < 0.5;
-      const speed = 520 + Math.random() * 380;
-      const angle = (Math.PI / 180) * (20 + Math.random() * 25);
+      const speed = 560 + Math.random() * 380;
+      const angle = (Math.PI / 180) * (18 + Math.random() * 24);
       this.shooting.push({
         x: fromLeft ? Math.random() * this.w * 0.5 : this.w * (0.5 + Math.random() * 0.5),
-        y: Math.random() * this.h * 0.4,
+        y: Math.random() * this.h * 0.42,
         vx: Math.cos(angle) * speed * (fromLeft ? 1 : -1),
         vy: Math.sin(angle) * speed,
         life: 0,
-        max: 0.9 + Math.random() * 0.6,
-        len: 90 + Math.random() * 90,
+        max: 0.8 + Math.random() * 0.55,
+        len: 95 + Math.random() * 90,
       });
     }
 
@@ -200,14 +278,14 @@
     }
 
     _update(dt) {
-      this.parallaxX += (this._targetPX - this.parallaxX) * Math.min(1, dt * 2.5);
-      this.parallaxY += (this._targetPY - this.parallaxY) * Math.min(1, dt * 2.5);
+      this.parallaxX += (this._targetPX - this.parallaxX) * Math.min(1, dt * 2.2);
+      this.parallaxY += (this._targetPY - this.parallaxY) * Math.min(1, dt * 2.2);
 
       this._nextShoot -= dt;
       if (this._nextShoot <= 0) {
         this._spawnShootingStar();
-        if (Math.random() < 0.25) this._spawnShootingStar();
-        this._nextShoot = 2.2 + Math.random() * 4.2;
+        if (Math.random() < 0.2) this._spawnShootingStar();
+        this._nextShoot = 2.6 + Math.random() * 4.8;
       }
 
       for (let i = this.shooting.length - 1; i >= 0; i--) {
@@ -217,49 +295,43 @@
         s.y += s.vy * dt;
         if (s.life > s.max) this.shooting.splice(i, 1);
       }
-
-      for (let i = 0; i < this.bokeh.length; i++) {
-        const b = this.bokeh[i];
-        b.y -= b.vy * dt;
-        if (b.y < -40) this.bokeh[i] = this._newBokeh(false);
-      }
     }
 
     _draw() {
       const ctx = this.ctx;
       ctx.globalCompositeOperation = "source-over";
-      ctx.clearRect(0, 0, this.w, this.h);
-      if (this.nebula) ctx.drawImage(this.nebula, 0, 0, this.w, this.h);
+      if (this.skyLayer) {
+        ctx.drawImage(this.skyLayer, 0, 0, this.w, this.h);
+      }
 
       const t = this._t;
-      const depth = [4, 10, 20];
+      const depth = [2, 6, 12];
 
-      // Multi-tinted twinkling stars with halos & 4-point glints
+      // Live twinkling stars & sapphire-halo hero stars
       for (let i = 0; i < this.stars.length; i++) {
         const s = this.stars[i];
         const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
-        const alpha = s.base * (0.4 + 0.6 * tw);
+        const alpha = s.base * (0.45 + 0.55 * tw);
         const x = s.x + this.parallaxX * depth[s.layer];
         const y = s.y + this.parallaxY * depth[s.layer];
         const [r, g, b] = s.tint;
 
-        ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
-        ctx.beginPath();
-        ctx.arc(x, y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (s.layer === 2) {
-          const halo = ctx.createRadialGradient(x, y, 0, x, y, s.r * 6);
-          halo.addColorStop(0, `rgba(${r},${g},${b},${alpha * 0.48})`);
-          halo.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        if (s.hero) {
+          // Tight luminous blue-white star halo (astrophotography glow)
+          const haloR = s.r * (5.2 + tw * 2.0);
+          const halo = ctx.createRadialGradient(x, y, 0, x, y, haloR);
+          halo.addColorStop(0, `rgba(255,255,255,${alpha * 0.72})`);
+          halo.addColorStop(0.28, `rgba(145,195,255,${alpha * 0.34})`);
+          halo.addColorStop(1, "rgba(90,150,255,0)");
           ctx.fillStyle = halo;
-          ctx.fillRect(x - s.r * 6, y - s.r * 6, s.r * 12, s.r * 12);
-        }
+          ctx.beginPath();
+          ctx.arc(x, y, haloR, 0, Math.PI * 2);
+          ctx.fill();
 
-        if (s.sparkle) {
-          const len = s.r * (5 + tw * 6);
-          ctx.strokeStyle = `rgba(${r},${g},${b},${alpha * 0.85})`;
-          ctx.lineWidth = 0.75;
+          // Delicate thin diffraction spikes
+          const len = s.r * (3.6 + tw * 3.4);
+          ctx.strokeStyle = `rgba(${r},${g},${b},${alpha * 0.65})`;
+          ctx.lineWidth = 0.65;
           ctx.beginPath();
           ctx.moveTo(x - len, y);
           ctx.lineTo(x + len, y);
@@ -267,25 +339,15 @@
           ctx.lineTo(x, y + len);
           ctx.stroke();
         }
-      }
 
-      // Floating warm bokeh lights
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = 0; i < this.bokeh.length; i++) {
-        const b = this.bokeh[i];
-        const x = b.x + Math.sin(t * 0.6 + b.phase) * b.sway;
-        const g = ctx.createRadialGradient(x, b.y, 0, x, b.y, b.r);
-        const [r, gg, bb] = b.tint;
-        g.addColorStop(0, `rgba(${r},${gg},${bb},${b.a * 1.6})`);
-        g.addColorStop(0.7, `rgba(${r},${gg},${bb},${b.a})`);
-        g.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
-        ctx.fillStyle = g;
+        ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
         ctx.beginPath();
-        ctx.arc(x, b.y, b.r, 0, Math.PI * 2);
+        ctx.arc(x, y, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
       // Shooting stars
+      ctx.globalCompositeOperation = "lighter";
       for (let i = 0; i < this.shooting.length; i++) {
         const s = this.shooting[i];
         const k = 1 - s.life / s.max;
@@ -294,10 +356,10 @@
         const ty = s.y - (s.vy / speed) * s.len;
         const grad = ctx.createLinearGradient(s.x, s.y, tx, ty);
         grad.addColorStop(0, `rgba(255,255,255,${0.95 * k})`);
-        grad.addColorStop(0.3, `rgba(255,220,240,${0.48 * k})`);
-        grad.addColorStop(1, "rgba(255,200,230,0)");
+        grad.addColorStop(0.32, `rgba(175,215,255,${0.5 * k})`);
+        grad.addColorStop(1, "rgba(130,180,255,0)");
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.6;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
