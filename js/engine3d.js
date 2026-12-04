@@ -419,14 +419,13 @@
         }
       }
 
-      // 1h. Compact, neat 3D Wrapped Gift Boxes around the base (y = -1.18)
-      // Sized proportionally smaller so there is clear breathing room below the tree!
+      // 1h. Compact 3D Wrapped Gift Boxes with 3D Bows around the base (y = -1.18)
       const gifts = [
-        { cx: -0.56, cz: -0.24, size: 0.145, boxColor: [230, 57, 70], ribbonColor: [255, 214, 70], reveal: 8.9 },
-        { cx:  0.54, cz: -0.22, size: 0.135, boxColor: [58, 134, 255], ribbonColor: [245, 248, 255], reveal: 9.2 },
-        { cx: -0.24, cz: -0.52, size: 0.125, boxColor: [181, 23, 158], ribbonColor: [255, 225, 110], reveal: 9.4 },
-        { cx:  0.28, cz:  0.48, size: 0.140, boxColor: [42, 157, 143], ribbonColor: [255, 92, 112], reveal: 9.6 },
-        { cx: -0.38, cz:  0.46, size: 0.130, boxColor: [244, 162, 97], ribbonColor: [220, 47, 65], reveal: 9.8 },
+        { cx: -0.56, cz: -0.24, size: 0.15, boxColor: [230, 57, 70], ribbonColor: [255, 220, 82], reveal: 8.9 },
+        { cx:  0.54, cz: -0.22, size: 0.14, boxColor: [58, 134, 255], ribbonColor: [248, 250, 255], reveal: 9.2 },
+        { cx: -0.24, cz: -0.52, size: 0.135, boxColor: [181, 23, 158], ribbonColor: [255, 228, 115], reveal: 9.4 },
+        { cx:  0.28, cz:  0.48, size: 0.145, boxColor: [42, 157, 143], ribbonColor: [255, 102, 124], reveal: 9.6 },
+        { cx: -0.38, cz:  0.46, size: 0.135, boxColor: [244, 162, 97], ribbonColor: [230, 52, 74], reveal: 9.8 },
       ];
       gifts.forEach((gift) => this._addGiftBox(gift));
     }
@@ -437,7 +436,7 @@
       const yBottom = -1.18;
       const steps = 4;
 
-      const pushPoint = (lx, ly, lz, nx, ny, nz, isRibbon) => {
+      const pushPoint = (lx, ly, lz, nx, ny, nz, isRibbon, customChar = null, forceGlow = false) => {
         const col = isRibbon ? ribbonColor : boxColor;
         this.points.push({
           x: cx + lx,
@@ -450,9 +449,9 @@
           r: col[0],
           g: col[1],
           b: col[2],
-          char: isRibbon ? "+" : "#",
+          char: customChar || (isRibbon ? "+" : "#"),
           revealTime: reveal,
-          glow: isRibbon ? 1 : 0,
+          glow: forceGlow || isRibbon ? 1 : 0,
         });
       };
 
@@ -464,8 +463,8 @@
           const b = lerp(-half, half, v);
           const y = v * size;
 
-          const centerA = Math.abs(u - 0.5) < 0.14;
-          const centerB = Math.abs(v - 0.5) < 0.14;
+          const centerA = Math.abs(u - 0.5) < 0.16;
+          const centerB = Math.abs(v - 0.5) < 0.16;
 
           pushPoint(a, y, -half, 0, 0, -1, centerA || centerB);
           pushPoint(a, y, half, 0, 0, 1, centerA || centerB);
@@ -474,6 +473,48 @@
           pushPoint(a, size, b, 0, 1, 0, centerA || centerB);
         }
       }
+
+      // 3D Ribbon Bow perched on top of the gift box (visible from every angle)
+      const bowBaseY = size + 0.012;
+      const loopW = size * 0.44;
+      const loopH = size * 0.34;
+
+      // Center knot
+      pushPoint(0, bowBaseY + 0.01, 0, 0, 1, 0, true, "@", true);
+
+      // 4 arched bow loops along +X, -X, +Z, -Z so the bow reads clearly as it rotates
+      const dirs = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+      dirs.forEach(([dx, dz]) => {
+        // Mid-arch of the loop
+        pushPoint(
+          dx * loopW * 0.55,
+          bowBaseY + loopH * 0.95,
+          dz * loopW * 0.55,
+          dx * 0.5,
+          0.85,
+          dz * 0.5,
+          true,
+          "^",
+          true
+        );
+        // Outer tip of the bow loop
+        pushPoint(
+          dx * loopW,
+          bowBaseY + loopH * 0.48,
+          dz * loopW,
+          dx,
+          0.4,
+          dz,
+          true,
+          "o",
+          true
+        );
+      });
     }
 
     // -----------------------------------------------------------------------
