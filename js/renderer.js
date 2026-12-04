@@ -201,11 +201,16 @@
       } else {
         // Deep midnight-blue terminal gradient to give the ASCII sky & snow subtle depth
         const bgGrad = ctx.createLinearGradient(0, 0, 0, totalH);
-        bgGrad.addColorStop(0, "#040712");
-        bgGrad.addColorStop(0.68, "#081026");
-        bgGrad.addColorStop(1, "#060914");
+        bgGrad.addColorStop(0, "#03091c");
+        bgGrad.addColorStop(0.65, "#071538");
+        bgGrad.addColorStop(1, "#050b1f");
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, totalW, totalH);
+      }
+
+      // Atmospheric bloom behind the Moon, Tree Star, and Cabin Window
+      if (this.enableGlow) {
+        this._drawAmbientBlooms(ctx, cellW, cellH);
       }
 
       ctx.font = `600 ${this.fontSize}px ${this.fontFamily}`;
@@ -223,9 +228,9 @@
         }
       }
 
-      // Pass 2: Glowing characters (star, lights, garland, banner)
+      // Pass 2: Glowing characters (star, moon highlights, lights, garland, banner)
       if (this.enableGlow) {
-        ctx.shadowBlur = Math.max(6, this.fontSize * 0.65);
+        ctx.shadowBlur = Math.max(9, this.fontSize * 0.85);
         for (let r = 0; r < rows; r++) {
           const y = r * cellH + cellH * 0.5;
           const rowOffset = r * cols;
@@ -240,7 +245,107 @@
           }
         }
         ctx.shadowBlur = 0;
+
+        // Pass 3: Delicate foreground starlight diffraction rays on the tree star & moon sheen
+        this._drawForegroundSparkle(ctx, cellW, cellH);
       }
+    }
+
+    _drawAmbientBlooms(ctx, cellW, cellH) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      // 1. Soft, luminous Full Moon halo
+      const moon = this.engine.moonAnchor;
+      if (moon) {
+        const mx = (moon.col + 0.5) * cellW;
+        const my = (moon.row + 0.5) * cellH;
+        const mr = Math.max(moon.rx * cellW, moon.ry * cellH);
+
+        const outerHalo = ctx.createRadialGradient(mx, my, mr * 0.35, mx, my, mr * 3.4);
+        outerHalo.addColorStop(0, "rgba(255, 245, 198, 0.34)");
+        outerHalo.addColorStop(0.28, "rgba(255, 236, 175, 0.16)");
+        outerHalo.addColorStop(0.62, "rgba(140, 180, 255, 0.06)");
+        outerHalo.addColorStop(1, "rgba(100, 145, 255, 0)");
+        ctx.fillStyle = outerHalo;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Radiant golden glow around the Christmas Tree Top Star
+      const star = this.engine.starAnchor;
+      if (star && star.intensity > 0.01) {
+        const sx = (star.col + 0.5) * cellW;
+        const sy = (star.row + 0.5) * cellH;
+        const sr = cellH * 5.2;
+        const k = star.intensity;
+
+        const starHalo = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+        starHalo.addColorStop(0, `rgba(255, 252, 215, ${0.52 * k})`);
+        starHalo.addColorStop(0.22, `rgba(255, 224, 118, ${0.28 * k})`);
+        starHalo.addColorStop(0.55, `rgba(255, 182, 64, ${0.09 * k})`);
+        starHalo.addColorStop(1, "rgba(255, 165, 45, 0)");
+        ctx.fillStyle = starHalo;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Cozy warm candlelight spill around the ASCII cabin window
+      const win = this.engine.cabinWindowAnchor;
+      if (win && win.intensity > 0.01) {
+        const wx = win.col * cellW;
+        const wy = win.row * cellH;
+        const wr = cellH * 3.2;
+        const k = win.intensity;
+
+        const winHalo = ctx.createRadialGradient(wx, wy, 0, wx, wy, wr);
+        winHalo.addColorStop(0, `rgba(255, 192, 88, ${0.26 * k})`);
+        winHalo.addColorStop(0.45, `rgba(255, 152, 54, ${0.1 * k})`);
+        winHalo.addColorStop(1, "rgba(255, 140, 40, 0)");
+        ctx.fillStyle = winHalo;
+        ctx.beginPath();
+        ctx.arc(wx, wy, wr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    _drawForegroundSparkle(ctx, cellW, cellH) {
+      const star = this.engine.starAnchor;
+      if (!star || star.intensity <= 0.05) return;
+
+      const sx = (star.col + 0.5) * cellW;
+      const sy = (star.row + 0.5) * cellH;
+      const k = star.intensity;
+      const rayLong = cellH * 3.1 * (0.92 + 0.08 * k);
+      const rayDiag = rayLong * 0.52;
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      const drawRay = (x1, y1, x2, y2, width, alpha) => {
+        const g = ctx.createLinearGradient(x1, y1, x2, y2);
+        g.addColorStop(0, "rgba(255, 232, 145, 0)");
+        g.addColorStop(0.5, `rgba(255, 250, 215, ${alpha})`);
+        g.addColorStop(1, "rgba(255, 232, 145, 0)");
+        ctx.strokeStyle = g;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      };
+
+      // Subtle 4-point primary + 4-point diagonal starlight flare
+      drawRay(sx - rayLong, sy, sx + rayLong, sy, 1.4, 0.42 * k);
+      drawRay(sx, sy - rayLong, sx, sy + rayLong, 1.4, 0.42 * k);
+      drawRay(sx - rayDiag, sy - rayDiag, sx + rayDiag, sy + rayDiag, 1.0, 0.24 * k);
+      drawRay(sx - rayDiag, sy + rayDiag, sx + rayDiag, sy - rayDiag, 1.0, 0.24 * k);
+
+      ctx.restore();
     }
   }
 

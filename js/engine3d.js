@@ -89,6 +89,11 @@
       this.mountainProfileNear = [];
       this.hillProfile = [];
 
+      // Glow anchor coordinates (in grid space) for luminous bloom in renderer
+      this.moonAnchor = null;
+      this.starAnchor = null;
+      this.cabinWindowAnchor = null;
+
       this._buildGeometry();
       this._buildBackdropData();
       this._buildSnow();
@@ -680,6 +685,8 @@
       const moonRx = Math.max(5.0, Math.min(8.5, cols * 0.056));
       const moonRy = moonRx * 0.54; // compensate monospace aspect ratio
 
+      this.moonAnchor = { col: moonCx, row: moonCy, rx: moonRx, ry: moonRy };
+
       for (let row = Math.floor(moonCy - moonRy - 2); row <= Math.ceil(moonCy + moonRy + 2); row++) {
         for (let col = Math.floor(moonCx - moonRx - 3); col <= Math.ceil(moonCx + moonRx + 3); col++) {
           const dx = (col - moonCx) / moonRx;
@@ -816,6 +823,11 @@
         }
 
         // Warm amber snow glow beneath cabin window
+        this.cabinWindowAnchor = {
+          col: cabinCol + 6.5,
+          row: cabinTopRow + 4.5,
+          intensity: flicker * cabinFade,
+        };
         for (let dx = -2; dx <= 6; dx++) {
           const dist = Math.abs(dx - 2) / 5;
           const strength = (1 - dist) * 0.72 * flicker * cabinFade;
@@ -886,6 +898,25 @@
       const centerY = rows * 0.49;
       const scaleY = rows * 0.36;
       const scaleX = scaleY * 1.88;
+
+      // Project 3D star core to screen coordinates for radiant bloom in renderer
+      if (t >= 8.3) {
+        const sy = 1.52;
+        const spy = sy * cosP;
+        const spz = sy * sinP + this.cameraDist;
+        const sInvZ = this.fov / spz;
+        const starCol = centerX;
+        const starRow = centerY - spy * sInvZ * scaleY;
+        const starFade = smoothstep(8.3, 9.0, t);
+        const starPulse = 0.88 + 0.14 * Math.sin(t * 3.8);
+        this.starAnchor = {
+          col: starCol,
+          row: starRow,
+          intensity: starFade * starPulse,
+        };
+      } else {
+        this.starAnchor = null;
+      }
 
       const lx = this.lightDir.x;
       const ly = this.lightDir.y;
