@@ -1,0 +1,224 @@
+/* ============================================================================
+   Base Terminal Styling (Part 1 Functional Layout)
+   Part 2 (UI Polish) can freely restyle this file without changing engine code
+   ============================================================================ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #05070b;
+  --panel: #0b0f17;
+  --border: #1e2636;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #ffd166;
+  --green: #3fb950;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  overflow: hidden;
+}
+
+.app-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.terminal-window {
+  width: min(960px, 100%);
+  height: min(820px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #0e131d;
+}
+
+.window-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.dot.red { background: #ff5f56; }
+.dot.yellow { background: #ffbd2e; }
+.dot.green { background: #27c93f; }
+
+.terminal-title {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.canvas-stage {
+  flex: 1;
+  min-height: 0;
+  background: #07090e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  overflow: hidden;
+}
+
+#ascii-canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+#ascii-canvas:active {
+  cursor: grabbing;
+}
+
+.terminal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: #0e131d;
+  font-size: 12px;
+}
+
+.status-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.controls-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ctrl-btn {
+  background: #161d2b;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ctrl-btn:hover {
+  border-color: #3a4a68;
+}
+
+.ctrl-btn.accent {
+  border-color: rgba(255, 209, 102, 0.5);
+  color: var(--accent);
+}
+
+/* Overlays */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 11, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 20;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  width: min(420px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.gift-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.overlay-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.overlay-card h1,
+.overlay-card h2 {
+  font-size: 22px;
+  color: var(--accent);
+  margin-bottom: 18px;
+}
+
+.overlay-hint {
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.primary-btn {
+  background: var(--accent);
+  color: #0b0f17;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.greeting-text {
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.7;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+.greeting-sender {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 20px;
+}

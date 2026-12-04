@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas 🎄 — 3D ASCII Gift</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Gift Opening Overlay (Enables browser audio autoplay on click) -->
+  <div id="start-overlay" class="overlay">
+    <div class="overlay-card">
+      <div class="gift-icon">🎁</div>
+      <p class="overlay-label">A Special Christmas Gift For</p>
+      <h1 id="recipient-name">My Special Someone</h1>
+      <button id="open-gift-btn" class="primary-btn" type="button">
+        ✨ Open Your Gift
+      </button>
+      <p class="overlay-hint">เปิดเสียงเพื่อรับชมพร้อมเพลงคริสต์มาส</p>
+    </div>
+  </div>
+
+  <!-- Main Terminal ASCII Stage -->
+  <main class="app-shell">
+    <section class="terminal-window">
+      <header class="terminal-header">
+        <div class="window-dots" aria-hidden="true">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <div class="terminal-title">christmas_tree.js — 3D ASCII Renderer</div>
+      </header>
+
+      <div class="canvas-stage">
+        <canvas id="ascii-canvas" aria-label="3D ASCII Christmas Tree Animation"></canvas>
+      </div>
+
+      <footer class="terminal-footer">
+        <div class="status-group">
+          <span class="status-dot"></span>
+          <span id="status-text">ready</span>
+          <span class="divider">•</span>
+          <span id="fps-counter">30 fps</span>
+        </div>
+
+        <div class="controls-group">
+          <button id="btn-pause" class="ctrl-btn" type="button">⏸ Pause</button>
+          <button id="btn-restart" class="ctrl-btn" type="button">↻ Restart</button>
+          <button id="btn-mute" class="ctrl-btn" type="button">🔊 Mute</button>
+          <button id="btn-card" class="ctrl-btn accent" type="button">💌 Card</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Greeting Card Modal -->
+  <div id="greeting-modal" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="overlay-card greeting-card">
+      <h2 id="card-title">Merry Christmas!</h2>
+      <p id="card-message" class="greeting-text"></p>
+      <p id="card-sender" class="greeting-sender"></p>
+      <button id="close-card-btn" class="primary-btn" type="button">Close</button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="config.js"></script>
+  <script src="js/engine3d.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
