@@ -34,6 +34,7 @@
 
       this.isMuted = false;
       this.isPlaying = false;
+      this.isPaused = false;
       this.mode = "none"; // "mp3" | "synth" | "none"
 
       this.audioEl = null;
@@ -46,7 +47,11 @@
     }
 
     async play() {
-      if (this.isPlaying) return;
+      if (this.isPlaying && !this.isPaused) return;
+      if (this.isPaused) {
+        this.resume();
+        return;
+      }
 
       // 1. Try playing user's custom MP3 first
       if (this.src) {
@@ -59,6 +64,7 @@
           await this.audioEl.play();
           this.mode = "mp3";
           this.isPlaying = true;
+          this.isPaused = false;
           this._emit();
           return;
         } catch (_err) {
@@ -88,8 +94,14 @@
         this.audioCtx.resume();
       }
 
+      if (this._synthTimer) {
+        clearTimeout(this._synthTimer);
+        this._synthTimer = null;
+      }
+
       this.mode = "synth";
       this.isPlaying = true;
+      this.isPaused = false;
       this._emit();
       this._scheduleNextNote();
     }
@@ -148,8 +160,49 @@
       osc2.stop(now + Math.max(0.4, durationSec * 1.5));
     }
 
+    pause() {
+      if (!this.isPlaying || this.isPaused) return;
+      this.isPaused = true;
+
+      if (this.mode === "mp3" && this.audioEl) {
+        this.audioEl.pause();
+      } else if (this.mode === "synth") {
+        if (this._synthTimer) {
+          clearTimeout(this._synthTimer);
+          this._synthTimer = null;
+        }
+        if (this.audioCtx && this.audioCtx.state === "running") {
+          this.audioCtx.suspend();
+        }
+      }
+      this._emit();
+    }
+
+    resume() {
+      if (!this.isPlaying || !this.isPaused) return;
+      this.isPaused = false;
+
+      if (this.mode === "mp3" && this.audioEl) {
+        this.audioEl.play().catch(() => {});
+      } else if (this.mode === "synth") {
+        if (this.audioCtx && this.audioCtx.state === "suspended") {
+          this.audioCtx.resume();
+        }
+        if (!this._synthTimer) {
+          this._scheduleNextNote();
+        }
+      }
+      this._emit();
+    }
+
+    restart() {
+      this.stop();
+      this.play();
+    }
+
     stop() {
       this.isPlaying = false;
+      this.isPaused = false;
       if (this.audioEl) {
         this.audioEl.pause();
         this.audioEl.currentTime = 0;
@@ -157,6 +210,9 @@
       if (this._synthTimer) {
         clearTimeout(this._synthTimer);
         this._synthTimer = null;
+      }
+      if (this.audioCtx && this.audioCtx.state === "running") {
+        this.audioCtx.suspend();
       }
       this._noteIndex = 0;
       this._emit();
@@ -182,6 +238,7 @@
       if (typeof this.onStateChange === "function") {
         this.onStateChange({
           isPlaying: this.isPlaying,
+          isPaused: this.isPaused,
           isMuted: this.isMuted,
           mode: this.mode,
         });
