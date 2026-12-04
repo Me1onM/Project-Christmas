@@ -1,12 +1,13 @@
 // ============================================================================
-// 3D ASCII Christmas Tree Geometry & Math Engine
-// Procedural 3D point cloud, rotation matrices, Z-buffer projection, Phong shading
+// 3D ASCII Christmas Tree & Handcrafted Winter Night ASCII Scene Engine
+// Combines a tall 3D rotating pine tree (Z-buffer, Phong shading, lanterns)
+// with an authentic ASCII backdrop: shaded full moon, Milky Way, distant snowy
+// mountains, valley village lights, snowy hilltop, and cozy cabin with smoke.
 // ============================================================================
 
 (function (global) {
   "use strict";
 
-  // Deterministic PRNG (Mulberry32) so the tree always looks balanced
   function createRng(seed) {
     let a = seed >>> 0;
     return function () {
@@ -33,21 +34,34 @@
 
   const LUMINANCE_CHARS = " .,:;+*#%@";
 
+  // Handcrafted ASCII cabin sprite (13 cols x 6 rows)
+  // Legend:
+  //   c = chimney, s = snow roof, w = timber wall, W = warm glowing window,
+  //   d = wooden door, f = fence
+  const CABIN_ART = [
+    { text: "          _     ", kind: "          c     " },
+    { text: "     ____|_|_   ", kind: "     sssscccs   " },
+    { text: "    /========\\  ", kind: "    ssssssssss  " },
+    { text: "   /==========\\ ", kind: "   ssssssssssss " },
+    { text: "   | [##]  [] | ", kind: "   wwWWWWwwddww " },
+    { text: "+--|_[##]__[]_|--+", kind: "fffwwWWWWwwddwwfff" },
+  ];
+
   class ChristmasTreeEngine {
     constructor(options = {}) {
-      this.cols = options.cols || 88;
-      this.rows = options.rows || 48;
-      this.snowCount = options.snowCount || 110;
-      this.autoRotateSpeed = options.autoRotateSpeed ?? 0.65;
+      this.cols = options.cols || 100;
+      this.rows = options.rows || 54;
+      this.snowCount = options.snowCount || 115;
+      this.autoRotateSpeed = options.autoRotateSpeed ?? 0.58;
 
-      // Camera & projection parameters
-      this.cameraDist = 3.55;
-      this.cameraPitch = 0.14; // slight downward look angle
-      this.fov = 2.35;
+      // Camera & projection parameters (framed for a tall, elevated pine tree)
+      this.cameraDist = 4.05;
+      this.cameraPitch = 0.11;
+      this.fov = 2.65;
 
-      // Directional light vector (normalized)
-      const lx = -0.55;
-      const ly = 0.65;
+      // Directional light vector (moonlight from upper-right + gentle fill)
+      const lx = 0.52;
+      const ly = 0.68;
       const lz = -0.52;
       const llen = Math.hypot(lx, ly, lz);
       this.lightDir = { x: lx / llen, y: ly / llen, z: lz / llen };
@@ -58,18 +72,25 @@
       this.manualAngleOffset = 0;
       this.manualVelocity = 0;
 
-      // Buffers (allocated once for zero-GC 60fps rendering)
+      // Buffers
       this.cellCount = this.cols * this.rows;
       this.zBuffer = new Float32Array(this.cellCount);
       this.charBuffer = new Array(this.cellCount);
       this.colorBuffer = new Array(this.cellCount);
       this.glowBuffer = new Uint8Array(this.cellCount);
 
-      // Scene geometry
+      // Scene data
       this.points = [];
       this.snowflakes = [];
+      this.skyStars = [];
+      this.milkyDust = [];
+      this.villageLights = [];
+      this.mountainProfileFar = [];
+      this.mountainProfileNear = [];
+      this.hillProfile = [];
 
       this._buildGeometry();
+      this._buildBackdropData();
       this._buildSnow();
     }
 
@@ -82,6 +103,7 @@
       this.charBuffer = new Array(this.cellCount);
       this.colorBuffer = new Array(this.cellCount);
       this.glowBuffer = new Uint8Array(this.cellCount);
+      this._buildBackdropData();
     }
 
     resetAnimation() {
@@ -96,38 +118,41 @@
       this.manualVelocity = deltaRad * 18;
     }
 
+    // -----------------------------------------------------------------------
+    // 1. Procedural 3D Geometry: Tall Majestic Snowy Pine + Lanterns + Gifts
+    // -----------------------------------------------------------------------
     _buildGeometry() {
       const rng = createRng(20261225);
       this.points = [];
 
-      // 1. Subtle snowy ground disk (y = -0.96)
-      for (let i = 0; i < 150; i++) {
-        const r = Math.sqrt(rng()) * 1.15;
+      // 1a. Snowy hilltop sparkle base around the trunk (y = -1.16)
+      for (let i = 0; i < 160; i++) {
+        const r = Math.sqrt(rng()) * 1.05;
         const theta = rng() * Math.PI * 2;
         this.points.push({
           x: Math.cos(theta) * r,
-          y: -0.96 + (rng() - 0.5) * 0.02,
+          y: -1.16 + (rng() - 0.5) * 0.02,
           z: Math.sin(theta) * r,
           nx: 0,
           ny: 1,
           nz: 0,
           type: "ground",
-          r: 170,
-          g: 195,
-          b: 225,
-          char: rng() > 0.7 ? "·" : ".",
-          revealTime: 0.2 + (r / 1.15) * 0.9,
+          r: 175,
+          g: 205,
+          b: 240,
+          char: rng() > 0.65 ? "·" : ".",
+          revealTime: 0.15 + (r / 1.05) * 0.7,
           glow: 0,
         });
       }
 
-      // 2. Tree trunk (cylinder from y = -0.96 to -0.60)
+      // 1b. Tree trunk (cylinder y = -1.16 to -0.82)
       const trunkRows = 14;
       const trunkSegs = 22;
       for (let iy = 0; iy < trunkRows; iy++) {
         const t = iy / (trunkRows - 1);
-        const y = lerp(-0.96, -0.60, t);
-        const radius = lerp(0.145, 0.115, t);
+        const y = lerp(-1.16, -0.82, t);
+        const radius = lerp(0.135, 0.105, t);
         for (let is = 0; is < trunkSegs; is++) {
           const theta = (is / trunkSegs) * Math.PI * 2;
           const nx = Math.cos(theta);
@@ -140,24 +165,26 @@
             ny: 0.05,
             nz,
             type: "trunk",
-            r: 138,
-            g: 84,
-            b: 48,
+            r: 145,
+            g: 92,
+            b: 54,
             char: null,
-            revealTime: 0.4 + t * 0.8,
+            revealTime: 0.35 + t * 0.7,
             glow: 0,
           });
         }
       }
 
-      // 3. Layered Pine Foliage (6 overlapping tiers from y = -0.68 to 0.96)
+      // 1c. Tall Slender Pine Foliage — 8 lush overlapping tiers (y = -0.90 to +1.38)
       const tiers = [
-        { yBot: -0.68, yTop: -0.22, rBot: 0.96, rTop: 0.42, branches: 9, rings: 18 },
-        { yBot: -0.36, yTop: 0.08, rBot: 0.82, rTop: 0.34, branches: 8, rings: 17 },
-        { yBot: -0.06, yTop: 0.36, rBot: 0.67, rTop: 0.26, branches: 7, rings: 16 },
-        { yBot: 0.22, yTop: 0.60, rBot: 0.52, rTop: 0.18, branches: 7, rings: 14 },
-        { yBot: 0.46, yTop: 0.80, rBot: 0.37, rTop: 0.10, branches: 6, rings: 12 },
-        { yBot: 0.68, yTop: 0.96, rBot: 0.22, rTop: 0.015, branches: 5, rings: 10 },
+        { yBot: -0.90, yTop: -0.44, rBot: 0.84, rTop: 0.44, branches: 9, rings: 17 },
+        { yBot: -0.56, yTop: -0.12, rBot: 0.75, rTop: 0.38, branches: 9, rings: 16 },
+        { yBot: -0.24, yTop:  0.18, rBot: 0.66, rTop: 0.32, branches: 8, rings: 15 },
+        { yBot:  0.06, yTop:  0.46, rBot: 0.56, rTop: 0.26, branches: 8, rings: 14 },
+        { yBot:  0.34, yTop:  0.72, rBot: 0.46, rTop: 0.20, branches: 7, rings: 13 },
+        { yBot:  0.60, yTop:  0.96, rBot: 0.36, rTop: 0.14, branches: 6, rings: 12 },
+        { yBot:  0.84, yTop:  1.18, rBot: 0.26, rTop: 0.08, branches: 6, rings: 11 },
+        { yBot:  1.06, yTop:  1.38, rBot: 0.16, rTop: 0.012, branches: 5, rings: 10 },
       ];
 
       tiers.forEach((tier, tierIdx) => {
@@ -165,30 +192,36 @@
           const u = ir / (tier.rings - 1);
           const yBase = lerp(tier.yBot, tier.yTop, u);
           const baseRadius = lerp(tier.rBot, tier.rTop, Math.pow(u, 0.92));
-          const segs = Math.max(12, Math.round(baseRadius * 66));
+          const segs = Math.max(12, Math.round(baseRadius * 72));
 
           for (let is = 0; is < segs; is++) {
-            const theta = (is / segs) * Math.PI * 2 + tierIdx * 0.45 + u * 0.25;
-            // Scalloped pine branches
-            const scallop = 1 + 0.12 * Math.sin(theta * tier.branches) * (1 - u * 0.55);
-            const jitter = (rng() - 0.5) * 0.025;
-            const radius = Math.max(0.01, baseRadius * scallop + jitter);
-            const droop = (1 - u) * 0.035 * Math.max(0, Math.sin(theta * tier.branches));
+            const theta = (is / segs) * Math.PI * 2 + tierIdx * 0.52 + u * 0.22;
+            const scallop = 1 + 0.14 * Math.sin(theta * tier.branches) * (1 - u * 0.52);
+            const jitter = (rng() - 0.5) * 0.022;
+            const radius = Math.max(0.008, baseRadius * scallop + jitter);
+            const droop = (1 - u) * 0.045 * Math.max(0, Math.sin(theta * tier.branches));
             const y = yBase - droop;
 
             const nx = Math.cos(theta) * 0.88;
             const nz = Math.sin(theta) * 0.88;
             const ny = 0.48;
 
-            // Height normalized 0..1 for vertical build-up & color gradient
-            const hNorm = clamp((y + 0.68) / 1.64, 0, 1);
+            const hNorm = clamp((y + 0.90) / 2.28, 0, 1);
 
-            // Snow dusting near branch tips
-            // Snow-laden branch tips (like the snowy fir in the reference scene)
-            const isSnowTip = u < 0.4 && scallop > 1.0 && rng() > 0.3;
-            const r = isSnowTip ? 215 : Math.round(lerp(24, 58, hNorm) + (rng() - 0.5) * 18);
-            const g = isSnowTip ? 242 : Math.round(lerp(138, 222, hNorm) + (rng() - 0.5) * 24);
-            const b = isSnowTip ? 235 : Math.round(lerp(56, 98, hNorm) + (rng() - 0.5) * 18);
+            // Crisp winter snow resting along upper branch edges (inspired by reference photo)
+            const isSnowTip =
+              (u < 0.28 && scallop > 1.02 && rng() > 0.38) ||
+              (u > 0.72 && rng() > 0.76);
+
+            const r = isSnowTip
+              ? 222
+              : Math.round(lerp(24, 56, hNorm) + (rng() - 0.5) * 16);
+            const g = isSnowTip
+              ? 238
+              : Math.round(lerp(132, 212, hNorm) + (rng() - 0.5) * 22);
+            const b = isSnowTip
+              ? 255
+              : Math.round(lerp(66, 114, hNorm) + (rng() - 0.5) * 18);
 
             this.points.push({
               x: Math.cos(theta) * radius,
@@ -202,66 +235,109 @@
               g: clamp(g, 0, 255),
               b: clamp(b, 0, 255),
               char: null,
-              revealTime: 1.0 + hNorm * 4.5 + (rng() * 0.2),
+              revealTime: 0.9 + hNorm * 4.4 + rng() * 0.18,
               glow: 0,
             });
           }
         }
       });
 
-      // 4. Spiral Gold Garland / Ribbon wrapping up the tree
-      const garlandSteps = 340;
-      const turns = 4.6;
+      // 1d. Spiral Gold Garland wrapping around the tall silhouette
+      const garlandSteps = 390;
+      const turns = 5.4;
       for (let i = 0; i < garlandSteps; i++) {
         const t = i / (garlandSteps - 1);
-        const y = lerp(-0.62, 0.86, t);
-        const coneR = lerp(0.95, 0.09, Math.pow(t, 0.94));
+        const y = lerp(-0.84, 1.26, t);
+        const coneR = lerp(0.84, 0.075, Math.pow(t, 0.93));
         const theta = t * Math.PI * 2 * turns;
 
-        // Main ribbon + slight thickness offset
         for (let strand = 0; strand < 2; strand++) {
           const dy = strand === 0 ? 0 : 0.022;
-          const r = coneR + 0.045;
-          const x = Math.cos(theta) * r;
-          const z = Math.sin(theta) * r;
+          const r = coneR + 0.042;
           this.points.push({
-            x,
+            x: Math.cos(theta) * r,
             y: y + dy,
-            z,
+            z: Math.sin(theta) * r,
             nx: Math.cos(theta),
             ny: 0.35,
             nz: Math.sin(theta),
             type: "garland",
             r: 255,
-            g: strand === 0 ? 214 : 185,
-            b: strand === 0 ? 85 : 35,
+            g: strand === 0 ? 214 : 182,
+            b: strand === 0 ? 96 : 42,
             char: i % 3 === 0 ? "*" : "=",
-            revealTime: 5.0 + t * 2.6,
-            phase: i * 0.18,
+            revealTime: 4.8 + t * 2.5,
+            phase: i * 0.17,
             glow: 1,
           });
         }
       }
 
-      // 5. Ornaments / Baubles & Twinkling Fairy Lights
-      // Mostly warm amber lanterns (like the glowing lanterns on the reference fir)
+      // 1e. Warm Glowing Hanging Lanterns (signature detail from reference photo)
+      const lanternCount = 16;
+      for (let i = 0; i < lanternCount; i++) {
+        const t = 0.07 + (i / lanternCount) * 0.80;
+        const y = lerp(-0.82, 1.15, t);
+        const coneR = lerp(0.86, 0.13, Math.pow(t, 0.93)) + 0.055;
+        const theta = i * 2.39996; // golden angle for natural spiral spacing
+        const lx = Math.cos(theta) * coneR;
+        const lz = Math.sin(theta) * coneR;
+        const reveal = 6.2 + t * 1.8;
+
+        // Lantern core (bright warm amber)
+        this.points.push({
+          x: lx,
+          y,
+          z: lz,
+          nx: Math.cos(theta),
+          ny: 0.1,
+          nz: Math.sin(theta),
+          type: "lantern",
+          r: 255,
+          g: 215,
+          b: 110,
+          char: "O",
+          revealTime: reveal,
+          phase: i * 1.3,
+          speed: 2.4 + (i % 3) * 0.8,
+          glow: 1,
+        });
+        // Lantern warm base glow pixel directly beneath
+        this.points.push({
+          x: lx,
+          y: y - 0.045,
+          z: lz,
+          nx: Math.cos(theta),
+          ny: 0.1,
+          nz: Math.sin(theta),
+          type: "lantern",
+          r: 255,
+          g: 162,
+          b: 52,
+          char: "*",
+          revealTime: reveal + 0.05,
+          phase: i * 1.3 + 0.6,
+          speed: 2.4 + (i % 3) * 0.8,
+          glow: 1,
+        });
+      }
+
+      // 1f. Twinkling Fairy Lights & Festive Baubles
       const ornamentPalette = [
-        { r: 255, g: 176, b: 64 },  // Amber lantern
-        { r: 255, g: 204, b: 110 }, // Soft gold
-        { r: 255, g: 150, b: 50 },  // Deep amber
-        { r: 255, g: 176, b: 64 },  // Amber lantern
-        { r: 255, g: 112, b: 160 }, // Rose accent
-        { r: 255, g: 238, b: 190 }, // Warm white
+        { r: 255, g: 190, b: 78 },  // Warm Amber
+        { r: 255, g: 244, b: 196 }, // Candlelight White
+        { r: 255, g: 82, b: 108 },  // Festive Crimson
+        { r: 104, g: 216, b: 255 }, // Winter Ice Blue
+        { r: 255, g: 158, b: 205 }, // Soft Rose
       ];
 
-      const lightCount = 95;
+      const lightCount = 85;
       for (let i = 0; i < lightCount; i++) {
-        const t = 0.04 + rng() * 0.88;
-        const y = lerp(-0.64, 0.88, t);
-        const coneR = lerp(0.94, 0.11, Math.pow(t, 0.92)) + 0.04;
+        const t = 0.04 + rng() * 0.89;
+        const y = lerp(-0.84, 1.28, t);
+        const coneR = lerp(0.83, 0.08, Math.pow(t, 0.92)) + 0.038;
         const theta = rng() * Math.PI * 2;
         const color = ornamentPalette[i % ornamentPalette.length];
-        const isBauble = i % 3 === 0;
 
         this.points.push({
           x: Math.cos(theta) * coneR,
@@ -274,17 +350,16 @@
           r: color.r,
           g: color.g,
           b: color.b,
-          char: isBauble ? "O" : "*",
-          revealTime: 6.8 + t * 1.8 + rng() * 0.4,
+          char: i % 4 === 0 ? "o" : "*",
+          revealTime: 6.5 + t * 1.9 + rng() * 0.35,
           phase: rng() * Math.PI * 2,
-          speed: 2.2 + rng() * 3.5,
+          speed: 2.2 + rng() * 3.4,
           glow: 1,
         });
       }
 
-      // 6. Glowing 3D Star on Top (y = 1.05)
-      const starY = 1.05;
-      // Core
+      // 1g. Glowing 3D Star at the tall apex (y = +1.48)
+      const starY = 1.48;
       this.points.push({
         x: 0,
         y: starY,
@@ -294,23 +369,21 @@
         nz: -1,
         type: "star",
         r: 255,
-        g: 250,
-        b: 185,
+        g: 252,
+        b: 195,
         char: "@",
-        revealTime: 8.6,
+        revealTime: 8.3,
         phase: 0,
         glow: 1,
       });
 
-      // 5-pointed star arms (front/back thickness + rays)
       const starArms = 5;
       for (let arm = 0; arm < starArms; arm++) {
         const a = (arm / starArms) * Math.PI * 2 + Math.PI / 2;
         for (let s = 1; s <= 5; s++) {
-          const dist = s * 0.036;
+          const dist = s * 0.038;
           const px = Math.cos(a) * dist;
           const py = starY + Math.sin(a) * dist;
-          // Cross-plane star so it looks 3D from every angle
           this.points.push({
             x: px,
             y: py,
@@ -321,9 +394,9 @@
             type: "star",
             r: 255,
             g: s <= 2 ? 242 : 210,
-            b: s <= 2 ? 150 : 50,
+            b: s <= 2 ? 155 : 55,
             char: s <= 2 ? "#" : s <= 4 ? "*" : "+",
-            revealTime: 8.6 + s * 0.08,
+            revealTime: 8.3 + s * 0.08,
             phase: arm * 1.1,
             glow: 1,
           });
@@ -337,66 +410,30 @@
             type: "star",
             r: 255,
             g: s <= 2 ? 242 : 210,
-            b: s <= 2 ? 150 : 50,
+            b: s <= 2 ? 155 : 55,
             char: s <= 2 ? "#" : s <= 4 ? "*" : "+",
-            revealTime: 8.6 + s * 0.08,
+            revealTime: 8.3 + s * 0.08,
             phase: arm * 1.1 + 0.5,
             glow: 1,
           });
         }
       }
 
-      // 7. 3D Gift Boxes around the base
+      // 1h. 3D Wrapped Gift Boxes around the base (y = -1.16)
       const gifts = [
-        {
-          cx: -0.68,
-          cz: -0.32,
-          size: 0.24,
-          boxColor: [230, 57, 70],     // Red
-          ribbonColor: [255, 214, 70], // Gold
-          reveal: 9.2,
-        },
-        {
-          cx: 0.66,
-          cz: -0.28,
-          size: 0.22,
-          boxColor: [58, 134, 255],    // Blue
-          ribbonColor: [245, 248, 255],// White
-          reveal: 9.5,
-        },
-        {
-          cx: -0.26,
-          cz: -0.68,
-          size: 0.19,
-          boxColor: [181, 23, 158],    // Purple
-          ribbonColor: [255, 225, 110],// Gold
-          reveal: 9.8,
-        },
-        {
-          cx: 0.34,
-          cz: 0.62,
-          size: 0.23,
-          boxColor: [42, 157, 143],    // Teal
-          ribbonColor: [255, 92, 112], // Red
-          reveal: 10.0,
-        },
-        {
-          cx: -0.45,
-          cz: 0.58,
-          size: 0.20,
-          boxColor: [244, 162, 97],    // Warm Orange/Gold
-          ribbonColor: [220, 47, 65],  // Red
-          reveal: 10.2,
-        },
+        { cx: -0.60, cz: -0.28, size: 0.22, boxColor: [230, 57, 70], ribbonColor: [255, 214, 70], reveal: 8.9 },
+        { cx:  0.58, cz: -0.25, size: 0.20, boxColor: [58, 134, 255], ribbonColor: [245, 248, 255], reveal: 9.2 },
+        { cx: -0.24, cz: -0.58, size: 0.18, boxColor: [181, 23, 158], ribbonColor: [255, 225, 110], reveal: 9.4 },
+        { cx:  0.30, cz:  0.54, size: 0.21, boxColor: [42, 157, 143], ribbonColor: [255, 92, 112], reveal: 9.6 },
+        { cx: -0.40, cz:  0.52, size: 0.19, boxColor: [244, 162, 97], ribbonColor: [220, 47, 65], reveal: 9.8 },
       ];
-
       gifts.forEach((gift) => this._addGiftBox(gift));
     }
 
     _addGiftBox(gift) {
       const { cx, cz, size, boxColor, ribbonColor, reveal } = gift;
       const half = size * 0.5;
-      const yBottom = -0.96;
+      const yBottom = -1.16;
       const steps = 6;
 
       const pushPoint = (lx, ly, lz, nx, ny, nz, isRibbon) => {
@@ -429,17 +466,100 @@
           const centerA = Math.abs(u - 0.5) < 0.14;
           const centerB = Math.abs(v - 0.5) < 0.14;
 
-          // Front & Back faces
           pushPoint(a, y, -half, 0, 0, -1, centerA || centerB);
           pushPoint(a, y, half, 0, 0, 1, centerA || centerB);
-
-          // Left & Right faces
           pushPoint(-half, y, a, -1, 0, 0, centerA || centerB);
           pushPoint(half, y, a, 1, 0, 0, centerA || centerB);
-
-          // Top face
           pushPoint(a, size, b, 0, 1, 0, centerA || centerB);
         }
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. Handcrafted ASCII Night Landscape (Moon, Milky Way, Mountains, Cabin)
+    // -----------------------------------------------------------------------
+    _buildBackdropData() {
+      const rng = createRng(771225);
+      const cols = this.cols;
+      const rows = this.rows;
+
+      // Mountain ridge profiles across columns (organic multi-sine peaks)
+      this.mountainProfileFar = new Array(cols);
+      this.mountainProfileNear = new Array(cols);
+      this.hillProfile = new Array(cols);
+
+      for (let c = 0; c < cols; c++) {
+        const u = c / (cols - 1);
+        const farWave =
+          Math.sin(u * Math.PI * 2.4 + 0.6) * 2.2 +
+          Math.sin(u * Math.PI * 5.7 + 1.4) * 1.2 +
+          Math.cos(u * Math.PI * 11.2) * 0.5;
+        // Slightly lower in the center valley so the tall tree rises dramatically
+        const valleyDip = Math.exp(-Math.pow((u - 0.45) / 0.24, 2)) * 2.4;
+        this.mountainProfileFar[c] = Math.round(rows * 0.68 - farWave + valleyDip);
+
+        const nearWave =
+          Math.sin(u * Math.PI * 3.1 + 2.2) * 1.4 +
+          Math.cos(u * Math.PI * 7.3) * 0.7;
+        this.mountainProfileNear[c] = Math.round(rows * 0.74 - nearWave + valleyDip * 0.5);
+
+        // Gentle snow hilltop cresting under the tree (u ≈ 0.43) and cabin (u ≈ 0.72)
+        const hillCrest = Math.exp(-Math.pow((u - 0.50) / 0.38, 2)) * 3.4;
+        this.hillProfile[c] = Math.round(rows * 0.855 - hillCrest);
+      }
+
+      // Diagonal Milky Way stardust (top-left to mid-right)
+      this.milkyDust = [];
+      for (let i = 0; i < Math.round(cols * 2.2); i++) {
+        const t = rng();
+        const spread = (rng() + rng() - 1) * 0.14;
+        const u = lerp(0.08, 0.82, t) + spread;
+        const v = lerp(0.02, 0.58, t) - spread * 0.55;
+        const col = Math.floor(u * cols);
+        const row = Math.floor(v * rows);
+        if (col >= 0 && col < cols && row >= 0 && row < rows * 0.66) {
+          this.milkyDust.push({
+            col,
+            row,
+            char: rng() > 0.72 ? "·" : ".",
+            phase: rng() * Math.PI * 2,
+            speed: 0.7 + rng() * 1.6,
+            tint: rng() > 0.35 ? [120, 155, 225] : [175, 195, 245],
+          });
+        }
+      }
+
+      // Scattered twinkling night sky stars
+      this.skyStars = [];
+      const starChars = [".", "·", "+", "*"];
+      for (let i = 0; i < Math.round(cols * 0.75); i++) {
+        const col = Math.floor(rng() * cols);
+        const row = Math.floor(rng() * (rows * 0.62));
+        const bright = rng() > 0.78;
+        this.skyStars.push({
+          col,
+          row,
+          char: bright ? starChars[2 + Math.floor(rng() * 2)] : starChars[Math.floor(rng() * 2)],
+          phase: rng() * Math.PI * 2,
+          speed: 1.0 + rng() * 2.5,
+          bright,
+          tint: rng() > 0.7 ? [255, 238, 196] : rng() > 0.4 ? [210, 228, 255] : [235, 240, 255],
+        });
+      }
+
+      // Distant valley village lights along the far-right shore
+      this.villageLights = [];
+      for (let i = 0; i < 22; i++) {
+        const col = Math.floor(lerp(cols * 0.78, cols * 0.98, rng()));
+        const baseR = this.mountainProfileNear[clamp(col, 0, cols - 1)] || Math.round(rows * 0.76);
+        const row = clamp(baseR + 1 + Math.floor(rng() * 3), 0, rows - 5);
+        this.villageLights.push({
+          col,
+          row,
+          phase: rng() * Math.PI * 2,
+          speed: 1.4 + rng() * 2.4,
+          char: rng() > 0.6 ? "·" : ".",
+        });
       }
     }
 
@@ -451,9 +571,9 @@
         this.snowflakes.push({
           x: rng(),
           y: rng(),
-          speedY: 0.04 + rng() * 0.09,
-          swayAmp: 0.008 + rng() * 0.018,
-          swayFreq: 0.8 + rng() * 1.4,
+          speedY: 0.035 + rng() * 0.08,
+          swayAmp: 0.007 + rng() * 0.016,
+          swayFreq: 0.7 + rng() * 1.3,
           phase: rng() * Math.PI * 2,
           char: chars[Math.floor(rng() * chars.length)],
           alpha: 0.35 + rng() * 0.55,
@@ -465,67 +585,270 @@
       this.elapsed += dt;
       this.angleY += this.autoRotateSpeed * dt;
 
-      // Smooth inertia decay for manual drag spin
       if (Math.abs(this.manualVelocity) > 0.001) {
         this.manualAngleOffset += this.manualVelocity * dt;
         this.manualVelocity *= Math.pow(0.08, dt);
       }
 
-      // Update falling snow
       for (let i = 0; i < this.snowflakes.length; i++) {
         const s = this.snowflakes[i];
         s.y += s.speedY * dt;
-        if (s.y >= 1) {
-          s.y -= 1;
+        if (s.y >= 1) s.y -= 1;
+      }
+    }
+
+    _setCell(col, row, z, ch, color, glow = 0) {
+      if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return;
+      const idx = row * this.cols + col;
+      if (z <= this.zBuffer[idx]) return;
+      this.zBuffer[idx] = z;
+      this.charBuffer[idx] = ch;
+      this.colorBuffer[idx] = color;
+      this.glowBuffer[idx] = glow;
+    }
+
+    _renderAsciiLandscape(t) {
+      const cols = this.cols;
+      const rows = this.rows;
+
+      // 1. Milky Way subtle dust
+      for (let i = 0; i < this.milkyDust.length; i++) {
+        const d = this.milkyDust[i];
+        const tw = 0.45 + 0.55 * Math.sin(t * d.speed + d.phase);
+        const r = Math.round(d.tint[0] * (0.35 + tw * 0.35));
+        const g = Math.round(d.tint[1] * (0.35 + tw * 0.35));
+        const b = Math.round(d.tint[2] * (0.4 + tw * 0.4));
+        this._setCell(d.col, d.row, -900, d.char, `rgb(${r},${g},${b})`, 0);
+      }
+
+      // 2. Twinkling stars
+      for (let i = 0; i < this.skyStars.length; i++) {
+        const s = this.skyStars[i];
+        const tw = 0.4 + 0.6 * Math.sin(t * s.speed + s.phase);
+        const lum = s.bright ? 0.55 + tw * 0.45 : 0.3 + tw * 0.45;
+        const r = Math.round(s.tint[0] * lum);
+        const g = Math.round(s.tint[1] * lum);
+        const b = Math.round(s.tint[2] * lum);
+        this._setCell(s.col, s.row, -850, s.char, `rgb(${r},${g},${b})`, s.bright && tw > 0.8 ? 1 : 0);
+      }
+
+      // 3. Shaded ASCII Full Moon (top-right)
+      const moonCx = Math.round(cols * 0.85);
+      const moonCy = Math.round(rows * 0.14);
+      const moonRx = Math.max(5.0, Math.min(8.5, cols * 0.056));
+      const moonRy = moonRx * 0.54; // compensate monospace aspect ratio
+
+      for (let row = Math.floor(moonCy - moonRy - 2); row <= Math.ceil(moonCy + moonRy + 2); row++) {
+        for (let col = Math.floor(moonCx - moonRx - 3); col <= Math.ceil(moonCx + moonRx + 3); col++) {
+          const dx = (col - moonCx) / moonRx;
+          const dy = (row - moonCy) / moonRy;
+          const dist2 = dx * dx + dy * dy;
+
+          if (dist2 <= 1.0) {
+            // Subtle crater pattern using deterministic trig hash
+            const crater =
+              Math.sin(dx * 5.2 + 0.7) * Math.cos(dy * 4.8 - 0.5) * 0.22 +
+              Math.sin((dx - 0.3) * 9.5) * Math.sin((dy + 0.2) * 8.5) * 0.12;
+            const limb = Math.sqrt(Math.max(0, 1 - dist2));
+            const shade = clamp(0.48 + limb * 0.5 + crater, 0.22, 1.0);
+            const moonChars = ".:-=+*#%@";
+            const ch = moonChars[clamp(Math.floor(shade * (moonChars.length - 1)), 1, moonChars.length - 1)];
+            const r = Math.round(lerp(185, 255, shade));
+            const g = Math.round(lerp(170, 244, shade));
+            const b = Math.round(lerp(110, 194, shade));
+            this._setCell(col, row, -800, ch, `rgb(${r},${g},${b})`, shade > 0.78 ? 1 : 0);
+          } else if (dist2 <= 1.85 && (col + row) % 2 === 0) {
+            // Soft moonlight halo
+            const fade = clamp(1 - (dist2 - 1) / 0.85, 0, 1);
+            const hr = Math.round(135 * fade + 35);
+            const hg = Math.round(130 * fade + 40);
+            const hb = Math.round(95 * fade + 65);
+            this._setCell(col, row, -820, "·", `rgb(${hr},${hg},${hb})`, 0);
+          }
+        }
+      }
+
+      // 4. Distant snowy mountain silhouettes (far + near)
+      for (let c = 0; c < cols; c++) {
+        const farTop = this.mountainProfileFar[c];
+        const nearTop = this.mountainProfileNear[c];
+        const hillTop = this.hillProfile[c];
+
+        // Far snowy ridge outline
+        if (farTop < hillTop) {
+          const prev = this.mountainProfileFar[Math.max(0, c - 1)];
+          const next = this.mountainProfileFar[Math.min(cols - 1, c + 1)];
+          let ridgeCh = "_";
+          if (next < farTop && prev >= farTop) ridgeCh = "/";
+          else if (prev < farTop && next >= farTop) ridgeCh = "\\";
+          else if (farTop < prev && farTop < next) ridgeCh = "^";
+          this._setCell(c, farTop, -750, ridgeCh, "rgb(112,142,196)", 0);
+
+          for (let r = farTop + 1; r < Math.min(nearTop, hillTop); r++) {
+            const depth = (r - farTop) / Math.max(1, nearTop - farTop);
+            const ch = depth < 0.35 && (c + r) % 3 === 0 ? "·" : (c + r) % 4 === 0 ? ":" : null;
+            if (ch) {
+              this._setCell(c, r, -760, ch, "rgb(48,70,118)", 0);
+            }
+          }
+        }
+
+        // Near dark pine ridge
+        if (nearTop < hillTop) {
+          const pineCh = c % 3 === 0 ? "^" : c % 3 === 1 ? "·" : ",";
+          this._setCell(c, nearTop, -720, pineCh, "rgb(52,82,132)", 0);
+        }
+
+        // Rolling snowy hilltop surface
+        if (hillTop < rows - 3) {
+          const prevH = this.hillProfile[Math.max(0, c - 1)];
+          const nextH = this.hillProfile[Math.min(cols - 1, c + 1)];
+          let crestCh = "~";
+          if (nextH < hillTop) crestCh = "/";
+          else if (prevH < hillTop) crestCh = "\\";
+          else if (c % 2 === 0) crestCh = "_";
+          this._setCell(c, hillTop, -680, crestCh, "rgb(155,186,232)", 0);
+
+          // Soft moonlight snow texture below crest
+          for (let r = hillTop + 1; r < rows - 3; r++) {
+            const hash = (c * 37 + r * 17) % 13;
+            if (hash === 0 || hash === 5) {
+              const fade = clamp(1 - (r - hillTop) / 7, 0.25, 0.9);
+              const sr = Math.round(70 + 65 * fade);
+              const sg = Math.round(92 + 82 * fade);
+              const sb = Math.round(136 + 88 * fade);
+              this._setCell(c, r, -690, hash === 0 ? "·" : ".", `rgb(${sr},${sg},${sb})`, 0);
+            }
+          }
+        }
+      }
+
+      // 5. Distant valley village twinkling lights (far right)
+      for (let i = 0; i < this.villageLights.length; i++) {
+        const vl = this.villageLights[i];
+        if (vl.row >= this.hillProfile[vl.col]) continue;
+        const tw = 0.55 + 0.45 * Math.sin(t * vl.speed + vl.phase);
+        const r = Math.round(255 * tw);
+        const g = Math.round(196 * tw);
+        const b = Math.round(105 * tw);
+        this._setCell(vl.col, vl.row, -700, vl.char, `rgb(${r},${g},${b})`, tw > 0.82 ? 1 : 0);
+      }
+
+      // 6. Handcrafted Cozy ASCII Cabin on the snowy hill to the right of the tree
+      const cabinFade = smoothstep(0.6, 1.8, t);
+      if (cabinFade > 0.01) {
+        const cabinCol = Math.round(cols * 0.64);
+        const anchorCol = clamp(cabinCol + 8, 0, cols - 1);
+        const cabinBaseRow = this.hillProfile[anchorCol];
+        const cabinTopRow = cabinBaseRow - CABIN_ART.length + 1;
+        const flicker = 0.84 + 0.16 * Math.sin(t * 6.4) * Math.sin(t * 2.9 + 0.8);
+
+        for (let r = 0; r < CABIN_ART.length; r++) {
+          const line = CABIN_ART[r].text;
+          const kind = CABIN_ART[r].kind;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === " ") continue;
+            const k = kind[i];
+            let rgb = [148, 102, 72];
+            let glow = 0;
+            if (k === "s") rgb = [212, 228, 252]; // Snow-covered roof
+            else if (k === "c") rgb = [132, 118, 134]; // Chimney
+            else if (k === "w") rgb = [140, 92, 62]; // Timber walls
+            else if (k === "d") rgb = [96, 62, 42]; // Door
+            else if (k === "f") rgb = [118, 86, 64]; // Fence
+            else if (k === "W") {
+              // Warm flickering fireplace window
+              rgb = [
+                Math.round(255 * flicker),
+                Math.round(196 * flicker),
+                Math.round(86 * flicker),
+              ];
+              glow = 1;
+            }
+            const fr = Math.round(rgb[0] * cabinFade);
+            const fg = Math.round(rgb[1] * cabinFade);
+            const fb = Math.round(rgb[2] * cabinFade);
+            this._setCell(cabinCol + i, cabinTopRow + r, -550, ch, `rgb(${fr},${fg},${fb})`, glow);
+          }
+        }
+
+        // Warm amber snow glow beneath cabin window
+        for (let dx = -2; dx <= 6; dx++) {
+          const dist = Math.abs(dx - 2) / 5;
+          const strength = (1 - dist) * 0.72 * flicker * cabinFade;
+          const gr = Math.round(255 * strength + 40);
+          const gg = Math.round(176 * strength + 45);
+          const gb = Math.round(78 * strength + 50);
+          this._setCell(cabinCol + 3 + dx, cabinBaseRow + 1, -640, dx % 2 === 0 ? "~" : "·", `rgb(${gr},${gg},${gb})`, 0);
+        }
+
+        // Gentle rising ASCII chimney smoke
+        const chimneyCol = cabinCol + 10;
+        const chimneyTopRow = cabinTopRow - 1;
+        const smokeChars = ["(", ")", "~", "·", "."];
+        for (let i = 0; i < 9; i++) {
+          const age = ((t * 1.45 + i * 0.95) % 9.0) / 9.0; // 0..1
+          const sr = Math.round(chimneyTopRow - age * 11);
+          const sway = Math.sin(age * 5.2 + t * 1.3) * (0.6 + age * 1.4) + age * 1.2;
+          const sc = Math.round(chimneyCol + sway);
+          const fade = Math.sin(age * Math.PI) * 0.65 * cabinFade;
+          if (fade > 0.08) {
+            const ch = smokeChars[Math.min(smokeChars.length - 1, Math.floor(age * smokeChars.length))];
+            const lum = Math.round(135 + 85 * fade);
+            this._setCell(sc, sr, -540, ch, `rgb(${Math.round(lum * 0.82)},${Math.round(lum * 0.88)},${lum})`, 0);
+          }
         }
       }
     }
 
+    // -----------------------------------------------------------------------
+    // 3. Main Frame Render
+    // -----------------------------------------------------------------------
     renderFrame(bannerText) {
       const cols = this.cols;
       const rows = this.rows;
-      const count = this.cellCount;
 
-      // Clear buffers
       this.zBuffer.fill(-1e9);
       this.charBuffer.fill(null);
       this.colorBuffer.fill(null);
       this.glowBuffer.fill(0);
 
-      // 1. Background snowfall
+      const t = this.elapsed;
+
+      // 1. Handcrafted ASCII Winter Night Backdrop
+      this._renderAsciiLandscape(t);
+
+      // 2. Falling Snowflakes (behind & around the 3D tree)
       for (let i = 0; i < this.snowflakes.length; i++) {
         const s = this.snowflakes[i];
-        const sx = (s.x + Math.sin(this.elapsed * s.swayFreq + s.phase) * s.swayAmp + 1) % 1;
+        const sx = (s.x + Math.sin(t * s.swayFreq + s.phase) * s.swayAmp + 1) % 1;
         const col = Math.floor(sx * cols);
         const row = Math.floor(s.y * (rows - 3));
-        if (col >= 0 && col < cols && row >= 0 && row < rows) {
-          const idx = row * cols + col;
-          const shade = Math.round(145 + s.alpha * 105);
-          this.charBuffer[idx] = s.char;
-          this.colorBuffer[idx] = `rgb(${shade},${shade + 5},${Math.min(255, shade + 20)})`;
-          this.zBuffer[idx] = -100;
+        if (col >= 0 && col < cols && row >= 0 && row < rows - 2) {
+          const shade = Math.round(155 + s.alpha * 95);
+          this._setCell(col, row, -300, s.char, `rgb(${shade},${shade + 5},${Math.min(255, shade + 18)})`, 0);
         }
       }
 
-      // Precompute rotation trig
+      // 3. Project & Shade Tall 3D Christmas Tree
       const totalAngle = this.angleY + this.manualAngleOffset;
       const cosY = Math.cos(totalAngle);
       const sinY = Math.sin(totalAngle);
       const cosP = Math.cos(this.cameraPitch);
       const sinP = Math.sin(this.cameraPitch);
 
-      const centerX = cols * 0.5;
+      // Shift tree slightly left so it balances harmoniously with the cabin on the right,
+      // and lift centerY upward so the tall tree towers gracefully into the starry sky!
+      const centerX = cols * 0.44;
       const centerY = rows * 0.49;
-      // Scale factor tailored to grid size & monospace cell aspect ratio (~0.52)
       const scaleY = rows * 0.36;
-      const scaleX = scaleY * 1.92;
+      const scaleX = scaleY * 1.88;
 
       const lx = this.lightDir.x;
       const ly = this.lightDir.y;
       const lz = this.lightDir.z;
-      const t = this.elapsed;
 
-      // 2. Project & shade 3D points
       for (let i = 0; i < this.points.length; i++) {
         const p = this.points[i];
         if (t < p.revealTime) continue;
@@ -537,10 +860,9 @@
         const rz = p.x * sinY + p.z * cosY;
         const ry = p.y;
 
-        // Apply slight camera pitch around X axis
+        // Slight camera pitch
         const py = ry * cosP - rz * sinP;
         const pz = ry * sinP + rz * cosP + this.cameraDist;
-
         if (pz <= 0.4) continue;
 
         const invZ = this.fov / pz;
@@ -552,19 +874,18 @@
         }
 
         const idx = screenY * cols + screenX;
-        const depth = -pz; // larger = closer to camera
+        const depth = -pz; // larger = closer to camera (all > -10, always above backdrop)
         if (depth <= this.zBuffer[idx]) continue;
 
-        // Rotate normal for directional lighting
+        // Directional lighting
         const rnx = p.nx * cosY - p.nz * sinY;
         const rnz = p.nx * sinY + p.nz * cosY;
         const rny = p.ny;
 
         const ndotl = Math.max(0, rnx * lx + rny * ly + rnz * lz);
-        let intensity = 0.42 + ndotl * 0.68;
+        let intensity = 0.40 + ndotl * 0.68;
 
-        // Subtle depth fog
-        const depthFactor = clamp(1.15 - (pz - 2.2) * 0.22, 0.45, 1.15);
+        const depthFactor = clamp(1.16 - (pz - 2.6) * 0.2, 0.48, 1.16);
         intensity *= depthFactor;
 
         let ch = p.char;
@@ -573,15 +894,13 @@
         let b = p.b;
         let glow = p.glow;
 
-        // Special effects per point type
         if (p.type === "foliage") {
-          // Bright leading sparkle right as the tree constructs upward
           if (revealAge < 0.35) {
             const flash = 1 - revealAge / 0.35;
-            r = Math.min(255, r + flash * 160);
-            g = Math.min(255, g + flash * 110);
-            b = Math.min(255, b + flash * 160);
-            intensity = Math.min(1.25, intensity + flash * 0.5);
+            r = Math.min(255, r + flash * 140);
+            g = Math.min(255, g + flash * 120);
+            b = Math.min(255, b + flash * 165);
+            intensity = Math.min(1.25, intensity + flash * 0.45);
           }
           const charIdx = clamp(
             Math.floor(intensity * (LUMINANCE_CHARS.length - 1)),
@@ -593,12 +912,16 @@
           const charIdx = clamp(Math.floor(intensity * 7), 2, 7);
           ch = ":;=+#|"[charIdx % 6];
         } else if (p.type === "garland") {
-          const shimmer = 0.78 + 0.22 * Math.sin(t * 4.0 + p.phase);
-          intensity = clamp(intensity * 0.7 + 0.45 * shimmer, 0.55, 1.25);
+          const shimmer = 0.78 + 0.22 * Math.sin(t * 3.8 + p.phase);
+          intensity = clamp(intensity * 0.65 + 0.48 * shimmer, 0.58, 1.25);
+        } else if (p.type === "lantern") {
+          const pulse = 0.78 + 0.22 * Math.sin(t * p.speed + p.phase);
+          intensity = 1.05 * pulse;
+          glow = 1;
         } else if (p.type === "light") {
           const pulse = 0.5 + 0.5 * Math.sin(t * p.speed + p.phase);
-          intensity = 0.55 + pulse * 0.7;
-          if (pulse > 0.78) {
+          intensity = 0.58 + pulse * 0.68;
+          if (pulse > 0.76) {
             ch = "@";
             glow = 1;
           } else if (pulse < 0.25) {
@@ -606,11 +929,11 @@
             glow = 0;
           }
         } else if (p.type === "star") {
-          const pulse = 0.8 + 0.25 * Math.sin(t * 5.2 + p.phase);
-          intensity = 1.05 * pulse;
+          const pulse = 0.82 + 0.24 * Math.sin(t * 5.0 + p.phase);
+          intensity = 1.08 * pulse;
           glow = 1;
         } else if (p.type === "gift") {
-          intensity = clamp(0.45 + ndotl * 0.65, 0.35, 1.1);
+          intensity = clamp(0.48 + ndotl * 0.62, 0.38, 1.1);
         }
 
         const fadeIn = smoothstep(0, 0.25, revealAge);
@@ -624,19 +947,19 @@
         this.glowBuffer[idx] = glow;
       }
 
-      // 3. Festive ASCII Banner at the bottom (reveals after 10.2s)
-      if (bannerText && t >= 10.2) {
+      // 4. Festive ASCII Banner at the bottom (reveals after 9.8s)
+      if (bannerText && t >= 9.8) {
         const text = bannerText.trim();
-        const revealProgress = clamp((t - 10.2) / 1.4, 0, 1);
+        const revealProgress = clamp((t - 9.8) / 1.4, 0, 1);
         const visibleChars = Math.floor(text.length * revealProgress);
         const startCol = Math.max(0, Math.floor((cols - text.length) * 0.5));
         const bannerRow = rows - 2;
 
         const bannerColors = [
-          [255, 92, 112],  // Red
-          [255, 214, 70],  // Gold
-          [92, 235, 145],  // Green
-          [110, 215, 255], // Ice Blue
+          [255, 96, 118],  // Crimson
+          [255, 214, 86],  // Warm Gold
+          [104, 236, 154], // Pine Mint
+          [125, 216, 255], // Moonlight Ice
         ];
 
         for (let i = 0; i < visibleChars; i++) {
@@ -644,12 +967,9 @@
           if (col >= cols) break;
           const ch = text[i];
           if (ch === " ") continue;
-          const colorIdx = (i + Math.floor(t * 2.5)) % bannerColors.length;
+          const colorIdx = (i + Math.floor(t * 2.2)) % bannerColors.length;
           const [br, bg, bb] = bannerColors[colorIdx];
-          const idx = bannerRow * cols + col;
-          this.charBuffer[idx] = ch;
-          this.colorBuffer[idx] = `rgb(${br},${bg},${bb})`;
-          this.glowBuffer[idx] = 1;
+          this._setCell(col, bannerRow, 100, ch, `rgb(${br},${bg},${bb})`, 1);
         }
       }
     }

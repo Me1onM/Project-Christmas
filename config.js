@@ -46,10 +46,10 @@ window.CHRISTMAS_CONFIG = {
   // การตั้งค่าการแสดงผล 3D ASCII
   scene: {
     targetFps: 30,
-    cols: 88,
-    rows: 48,
-    autoRotateSpeed: 0.65, // ความเร็วในการหมุนต้นไม้ (rad/sec)
-    snowCount: 110,        // จำนวนเกล็ดหิมะ
-    enableGlow: true,      // เปิดแสงฟุ้งรอบดาวและไฟประดับ
+    cols: 124,
+    rows: 54,
+    autoRotateSpeed: 0.58, // ความเร็วในการหมุนต้นไม้ (rad/sec)
+    snowCount: 135,        // จำนวนเกล็ดหิมะ
+    enableGlow: true,      // เปิดแสงฟุ้งรอบดาว โคมไฟ และหน้าต่างกระท่อม
   },
 };

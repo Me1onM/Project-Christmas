@@ -194,11 +194,18 @@
       const glows = this.engine.glowBuffer;
 
       ctx.shadowBlur = 0;
+      const totalW = cols * cellW;
+      const totalH = rows * cellH;
       if (this.transparent) {
-        ctx.clearRect(0, 0, cols * cellW, rows * cellH);
+        ctx.clearRect(0, 0, totalW, totalH);
       } else {
-        ctx.fillStyle = this.backgroundColor;
-        ctx.fillRect(0, 0, cols * cellW, rows * cellH);
+        // Deep midnight-blue terminal gradient to give the ASCII sky & snow subtle depth
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, totalH);
+        bgGrad.addColorStop(0, "#040712");
+        bgGrad.addColorStop(0.68, "#081026");
+        bgGrad.addColorStop(1, "#060914");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, totalW, totalH);
       }
 
       ctx.font = `600 ${this.fontSize}px ${this.fontFamily}`;
