@@ -76,13 +76,36 @@
     }
   };
 
-  // Start experience when user opens the gift
+  // Starry night sky behind everything
+  const skyCanvas = document.getElementById("sky-canvas");
+  const sky = skyCanvas && window.StarSky ? new window.StarSky(skyCanvas) : null;
+  if (sky) sky.start();
+
+  // Gift opening: lid flies off + light burst, then the tree scene fades in
+  const OPEN_ANIMATION_MS = 1500;
+  let hasOpened = false;
+
   function startExperience() {
-    if (startOverlay) {
-      startOverlay.classList.add("hidden");
-    }
-    renderer.restart();
+    if (hasOpened) return;
+    hasOpened = true;
+
+    // Audio must start inside the user gesture to satisfy autoplay policies
     audio.play();
+
+    if (!startOverlay) {
+      document.body.classList.add("revealed");
+      renderer.restart();
+      return;
+    }
+
+    startOverlay.classList.add("opening");
+
+    setTimeout(() => {
+      startOverlay.classList.add("leaving");
+      document.body.classList.add("revealed");
+      renderer.restart();
+      setTimeout(() => startOverlay.classList.add("hidden"), 1000);
+    }, OPEN_ANIMATION_MS);
   }
 
   if (openGiftBtn) {
@@ -148,6 +171,7 @@
       }
       return;
     }
+    if (!hasOpened) return;
 
     if (e.code === "Space") {
       e.preventDefault();
@@ -178,6 +202,7 @@
     engine,
     renderer,
     audio,
+    sky,
     startExperience,
     openCard,
     closeCard,
