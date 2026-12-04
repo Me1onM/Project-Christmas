@@ -19,6 +19,7 @@
   const statusTextEl = document.getElementById("status-text");
   const fpsCounterEl = document.getElementById("fps-counter");
 
+  const backBtn = document.getElementById("btn-back");
   const pauseBtn = document.getElementById("btn-pause");
   const restartBtn = document.getElementById("btn-restart");
   const muteBtn = document.getElementById("btn-mute");
@@ -145,14 +146,18 @@
   }, 1800);
 
   // ---------------------------------------------------------------------------
-  // Gift opening sequence
+  // Gift opening & return-to-gift sequence
   // ---------------------------------------------------------------------------
   const OPEN_ANIMATION_MS = 1500;
   let hasOpened = false;
+  let openTimer1 = null;
+  let openTimer2 = null;
 
   function startExperience(options = {}) {
     if (hasOpened) return;
     hasOpened = true;
+    clearTimeout(openTimer1);
+    clearTimeout(openTimer2);
 
     if (!options.silent) audio.play();
 
@@ -160,7 +165,10 @@
       document.body.classList.add("revealed");
       renderer.resize();
       renderer.restart();
-      if (options.fastForward) engine.elapsed = options.fastForward;
+      if (options.fastForward) {
+        engine.elapsed = options.fastForward;
+        engine.renderFrame(config.bannerText || "MERRY CHRISTMAS 2026");
+      }
       mellHop();
       mellSay(mellCfg.openMessage || "Merry Christmas! 🎄✨", 5000);
       startMellAutoTalk();
@@ -178,18 +186,61 @@
     }
 
     startOverlay.classList.add("opening");
-    setTimeout(() => {
+    openTimer1 = setTimeout(() => {
       startOverlay.classList.add("leaving");
       reveal();
-      setTimeout(() => startOverlay.classList.add("hidden"), 1000);
+      openTimer2 = setTimeout(() => startOverlay.classList.add("hidden"), 1000);
     }, OPEN_ANIMATION_MS);
+  }
+
+  function returnToIntro() {
+    clearTimeout(openTimer1);
+    clearTimeout(openTimer2);
+    clearInterval(mellTalkTimer);
+    closeCard();
+
+    renderer.stop();
+    engine.resetAnimation();
+    audio.stop();
+    hasOpened = false;
+
+    if (statusTextEl) statusTextEl.textContent = "ready";
+    if (pauseBtn) pauseBtn.textContent = "⏸ Pause";
+
+    document.body.classList.remove("revealed");
+    if (startOverlay) {
+      startOverlay.classList.remove("hidden", "opening", "leaving");
+    }
+
+    mellSay(mellCfg.introMessage || "กดเปิดของขวัญเลยนะ~ 🎁", 6000);
+  }
+
+  function togglePause() {
+    renderer.togglePause();
+    if (renderer.isPaused) {
+      audio.pause();
+    } else if (audio.isPlaying) {
+      audio.resume();
+    } else {
+      audio.play();
+    }
+  }
+
+  function restartScene() {
+    renderer.restart();
+    if (audio.isPlaying) {
+      audio.restart();
+    } else {
+      audio.play();
+    }
   }
 
   if (openGiftBtn) openGiftBtn.addEventListener("click", () => startExperience());
 
   // Control buttons
-  if (pauseBtn) pauseBtn.addEventListener("click", () => renderer.togglePause());
-  if (restartBtn) restartBtn.addEventListener("click", () => renderer.restart());
+  if (backBtn) backBtn.addEventListener("click", returnToIntro);
+  if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
+  if (restartBtn) restartBtn.addEventListener("click", restartScene);
   if (muteBtn) muteBtn.addEventListener("click", () => audio.toggleMute());
 
   // Greeting card modal
@@ -244,11 +295,13 @@
 
     if (e.code === "Space") {
       e.preventDefault();
-      renderer.togglePause();
+      togglePause();
     } else if (e.key === "r" || e.key === "R") {
-      renderer.restart();
+      restartScene();
     } else if (e.key === "m" || e.key === "M") {
       audio.toggleMute();
+    } else if (e.key === "b" || e.key === "B") {
+      returnToIntro();
     } else if (e.key === "Escape") {
       closeCard();
     }
@@ -279,6 +332,9 @@
     audio,
     scene,
     startExperience,
+    returnToIntro,
+    togglePause,
+    restartScene,
     openCard,
     closeCard,
     mellSay,
