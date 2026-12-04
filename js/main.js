@@ -6,7 +6,59 @@
 (function () {
   "use strict";
 
+  // ---------------------------------------------------------------------------
+  // Optional URL Hash Personalization (#gift=<base64url UTF-8 JSON>)
+  // Keeps private names & greetings out of the public GitHub repository!
+  // ---------------------------------------------------------------------------
+  function decodeGiftHash(hash) {
+    const match = (hash || "").match(/(?:^#|&)gift=([A-Za-z0-9\-_]+)/);
+    if (!match) return null;
+    try {
+      const b64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      const bin = atob(pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const json = new TextDecoder("utf-8").decode(bytes);
+      return JSON.parse(json);
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function encodeGiftHash(payload) {
+    const json = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function applyGiftOverrides(targetCfg, data) {
+    if (!data || typeof data !== "object") return;
+    if (typeof data.to === "string") targetCfg.recipientName = data.to;
+    if (typeof data.recipientName === "string") targetCfg.recipientName = data.recipientName;
+    if (typeof data.from === "string") targetCfg.senderName = data.from;
+    if (typeof data.senderName === "string") targetCfg.senderName = data.senderName;
+    if (typeof data.title === "string") targetCfg.greetingTitle = data.title;
+    if (typeof data.greetingTitle === "string") targetCfg.greetingTitle = data.greetingTitle;
+    if (typeof data.msg === "string") targetCfg.greetingMessage = data.msg;
+    if (typeof data.greetingMessage === "string") targetCfg.greetingMessage = data.greetingMessage;
+    if (typeof data.banner === "string") targetCfg.bannerText = data.banner;
+    if (typeof data.bannerText === "string") targetCfg.bannerText = data.bannerText;
+
+    targetCfg.mell = Object.assign({}, targetCfg.mell || {});
+    if (typeof data.mellName === "string") targetCfg.mell.name = data.mellName;
+    if (typeof data.mellIntro === "string") targetCfg.mell.introMessage = data.mellIntro;
+    if (Array.isArray(data.mellMsgs)) targetCfg.mell.messages = data.mellMsgs;
+    if (data.mell && typeof data.mell === "object") {
+      Object.assign(targetCfg.mell, data.mell);
+    }
+  }
+
   const config = window.CHRISTMAS_CONFIG || {};
+  const hashOverrides = decodeGiftHash(window.location.hash);
+  if (hashOverrides) applyGiftOverrides(config, hashOverrides);
   const sceneCfg = config.scene || {};
   const mellCfg = config.mell || {};
 
@@ -338,5 +390,9 @@
     openCard,
     closeCard,
     mellSay,
+    createGiftLink: (payload, baseUrl) => {
+      const base = (baseUrl || window.location.href.split("#")[0]).replace(/#.*$/, "");
+      return `${base}#gift=${encodeGiftHash(payload)}`;
+    },
   };
 })();

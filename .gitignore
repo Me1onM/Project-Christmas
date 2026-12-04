@@ -6,3 +6,7 @@ node_modules/
 
 # reference pictures used while designing (not needed by the site)
 pic/
+
+# local private personalization files (never push to GitHub)
+config.local.js
+private-gift-link.txt
