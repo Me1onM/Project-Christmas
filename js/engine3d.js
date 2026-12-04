@@ -101,8 +101,8 @@
       this.points = [];
 
       // 1. Subtle snowy ground disk (y = -0.96)
-      for (let i = 0; i < 240; i++) {
-        const r = Math.sqrt(rng()) * 1.35;
+      for (let i = 0; i < 150; i++) {
+        const r = Math.sqrt(rng()) * 1.15;
         const theta = rng() * Math.PI * 2;
         this.points.push({
           x: Math.cos(theta) * r,
@@ -116,7 +116,7 @@
           g: 195,
           b: 225,
           char: rng() > 0.7 ? "·" : ".",
-          revealTime: 0.2 + (r / 1.35) * 0.9,
+          revealTime: 0.2 + (r / 1.15) * 0.9,
           glow: 0,
         });
       }
@@ -184,7 +184,8 @@
             const hNorm = clamp((y + 0.68) / 1.64, 0, 1);
 
             // Snow dusting near branch tips
-            const isSnowTip = u < 0.18 && scallop > 1.05 && rng() > 0.58;
+            // Snow-laden branch tips (like the snowy fir in the reference scene)
+            const isSnowTip = u < 0.4 && scallop > 1.0 && rng() > 0.3;
             const r = isSnowTip ? 215 : Math.round(lerp(24, 58, hNorm) + (rng() - 0.5) * 18);
             const g = isSnowTip ? 242 : Math.round(lerp(138, 222, hNorm) + (rng() - 0.5) * 24);
             const b = isSnowTip ? 235 : Math.round(lerp(56, 98, hNorm) + (rng() - 0.5) * 18);
@@ -243,12 +244,14 @@
       }
 
       // 5. Ornaments / Baubles & Twinkling Fairy Lights
+      // Mostly warm amber lanterns (like the glowing lanterns on the reference fir)
       const ornamentPalette = [
-        { r: 255, g: 68, b: 92 },   // Crimson Red
-        { r: 255, g: 214, b: 64 },  // Warm Gold
-        { r: 76, g: 201, b: 240 },  // Ice Cyan
-        { r: 255, g: 112, b: 205 }, // Festive Pink
-        { r: 255, g: 248, b: 220 }, // Warm White
+        { r: 255, g: 176, b: 64 },  // Amber lantern
+        { r: 255, g: 204, b: 110 }, // Soft gold
+        { r: 255, g: 150, b: 50 },  // Deep amber
+        { r: 255, g: 176, b: 64 },  // Amber lantern
+        { r: 255, g: 112, b: 160 }, // Rose accent
+        { r: 255, g: 238, b: 190 }, // Warm white
       ];
 
       const lightCount = 95;
@@ -558,7 +561,7 @@
         const rny = p.ny;
 
         const ndotl = Math.max(0, rnx * lx + rny * ly + rnz * lz);
-        let intensity = 0.28 + ndotl * 0.72;
+        let intensity = 0.42 + ndotl * 0.68;
 
         // Subtle depth fog
         const depthFactor = clamp(1.15 - (pz - 2.2) * 0.22, 0.45, 1.15);

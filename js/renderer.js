@@ -9,7 +9,9 @@
   class AsciiCanvasRenderer {
     constructor(canvas, engine, options = {}) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext("2d", { alpha: false });
+      // transparent=true lets the painted landscape show through behind the tree
+      this.transparent = options.transparent === true;
+      this.ctx = canvas.getContext("2d", { alpha: this.transparent });
       this.engine = engine;
 
       this.targetFps = options.targetFps || 30;
@@ -192,8 +194,12 @@
       const glows = this.engine.glowBuffer;
 
       ctx.shadowBlur = 0;
-      ctx.fillStyle = this.backgroundColor;
-      ctx.fillRect(0, 0, cols * cellW, rows * cellH);
+      if (this.transparent) {
+        ctx.clearRect(0, 0, cols * cellW, rows * cellH);
+      } else {
+        ctx.fillStyle = this.backgroundColor;
+        ctx.fillRect(0, 0, cols * cellW, rows * cellH);
+      }
 
       ctx.font = `600 ${this.fontSize}px ${this.fontFamily}`;
 
