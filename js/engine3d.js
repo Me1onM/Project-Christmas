@@ -1020,7 +1020,7 @@
         this.glowBuffer[idx] = glow;
       }
 
-      // 4. Festive ASCII Banner at the bottom (reveals after 9.8s)
+      // 4. Cute Pastel Gradient ASCII Banner at the bottom (reveals after 9.8s)
       if (bannerText && t >= 9.8) {
         const text = bannerText.trim();
         const revealProgress = clamp((t - 9.8) / 1.4, 0, 1);
@@ -1028,20 +1028,37 @@
         const startCol = Math.max(0, Math.floor((cols - text.length) * 0.5));
         const bannerRow = rows - 2;
 
-        const bannerColors = [
-          [255, 96, 118],  // Crimson
-          [255, 214, 86],  // Warm Gold
-          [104, 236, 154], // Pine Mint
-          [125, 216, 255], // Moonlight Ice
+        // Smooth looping pastel palette (Sakura -> Peach -> Cream -> Mint -> Sky -> Lavender)
+        const pastelStops = [
+          [255, 182, 214], // Pastel Sakura Pink
+          [255, 212, 182], // Pastel Peach
+          [255, 240, 188], // Pastel Butter Cream
+          [184, 242, 214], // Pastel Mint
+          [180, 224, 255], // Pastel Baby Blue
+          [218, 192, 255], // Pastel Lavender
         ];
+        const stopCount = pastelStops.length;
+        const denom = Math.max(1, text.length - 1);
 
         for (let i = 0; i < visibleChars; i++) {
           const col = startCol + i;
           if (col >= cols) break;
           const ch = text[i];
           if (ch === " ") continue;
-          const colorIdx = (i + Math.floor(t * 2.2)) % bannerColors.length;
-          const [br, bg, bb] = bannerColors[colorIdx];
+
+          // Continuous smooth gradient flowing gently across the banner
+          const rawPos = (i / denom) * 0.85 - t * 0.14;
+          const wrapped = ((rawPos % 1) + 1) % 1;
+          const scaled = wrapped * stopCount;
+          const idx0 = Math.floor(scaled) % stopCount;
+          const idx1 = (idx0 + 1) % stopCount;
+          const frac = scaled - Math.floor(scaled);
+
+          const c0 = pastelStops[idx0];
+          const c1 = pastelStops[idx1];
+          const br = Math.round(lerp(c0[0], c1[0], frac));
+          const bg = Math.round(lerp(c0[1], c1[1], frac));
+          const bb = Math.round(lerp(c0[2], c1[2], frac));
           this._setCell(col, bannerRow, 100, ch, `rgb(${br},${bg},${bb})`, 1);
         }
       }
