@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e2a" />
+  <meta name="theme-color" content="#071553" />
   <title>Merry Christmas 🎄 — A Gift Under the Stars</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- Starry night sky (always behind everything) -->
+  <!-- Painted night landscape (sky, moon, mountains, lake, hill, cabin) -->
   <canvas id="sky-canvas" aria-hidden="true"></canvas>
 
   <!-- Romantic Gift Opening Screen -->
@@ -48,39 +48,40 @@
     </div>
   </div>
 
-  <!-- Main Terminal ASCII Stage -->
+  <!-- 3D ASCII tree standing on the hilltop of the painted scene -->
   <main class="app-shell">
-    <section class="terminal-window">
-      <header class="terminal-header">
-        <div class="window-dots" aria-hidden="true">
-          <span class="dot red"></span>
-          <span class="dot yellow"></span>
-          <span class="dot green"></span>
-        </div>
-        <div class="terminal-title">christmas_tree.js — 3D ASCII Renderer</div>
-      </header>
+    <div id="tree-stage" class="tree-stage">
+      <canvas id="ascii-canvas" aria-label="3D ASCII Christmas Tree Animation"></canvas>
+    </div>
 
-      <div class="canvas-stage">
-        <canvas id="ascii-canvas" aria-label="3D ASCII Christmas Tree Animation"></canvas>
+    <div class="hud">
+      <div class="status-group">
+        <span class="status-dot"></span>
+        <span id="status-text">ready</span>
+        <span class="divider">•</span>
+        <span id="fps-counter">30 fps</span>
       </div>
-
-      <footer class="terminal-footer">
-        <div class="status-group">
-          <span class="status-dot"></span>
-          <span id="status-text">ready</span>
-          <span class="divider">•</span>
-          <span id="fps-counter">30 fps</span>
-        </div>
-
-        <div class="controls-group">
-          <button id="btn-pause" class="ctrl-btn" type="button">⏸ Pause</button>
-          <button id="btn-restart" class="ctrl-btn" type="button">↻ Restart</button>
-          <button id="btn-mute" class="ctrl-btn" type="button">🔊 Mute</button>
-          <button id="btn-card" class="ctrl-btn accent" type="button">💌 Card</button>
-        </div>
-      </footer>
-    </section>
+      <div class="controls-group">
+        <button id="btn-pause" class="ctrl-btn" type="button">⏸ Pause</button>
+        <button id="btn-restart" class="ctrl-btn" type="button">↻ Restart</button>
+        <button id="btn-mute" class="ctrl-btn" type="button">🔊 Mute</button>
+        <button id="btn-card" class="ctrl-btn accent" type="button">💌 Card</button>
+      </div>
+    </div>
   </main>
+
+  <!-- Wish me mell: the character living in the scene -->
+  <aside id="mell" class="mell">
+    <div id="mell-bubble" class="mell-bubble" role="status"></div>
+    <button id="mell-btn" class="mell-frame" type="button" aria-label="Wish me mell">
+      <img id="mell-img" src="assets/wish-me-mell.jpg" alt="Wish me mell" draggable="false" />
+      <span class="mell-spark s1">✦</span>
+      <span class="mell-spark s2">✧</span>
+      <span class="mell-spark s3">✦</span>
+    </button>
+    <span id="mell-name" class="mell-name">Wish me mell</span>
+    <div id="mell-hearts" class="mell-hearts" aria-hidden="true"></div>
+  </aside>
 
   <!-- Greeting Card Modal -->
   <div id="greeting-modal" class="overlay card-overlay hidden" role="dialog" aria-modal="true">
@@ -96,7 +97,7 @@
 
   <!-- Scripts -->
   <script src="config.js"></script>
-  <script src="js/starfield.js"></script>
+  <script src="js/scene.js"></script>
   <script src="js/engine3d.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/audio.js"></script>
