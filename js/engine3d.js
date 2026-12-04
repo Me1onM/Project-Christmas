@@ -535,6 +535,11 @@
       this.mountainProfileNear = new Array(cols);
       this.hillProfile = new Array(cols);
 
+      const isPortrait = cols < 74;
+      const farBase = isPortrait ? 0.59 : 0.68;
+      const nearBase = isPortrait ? 0.65 : 0.74;
+      const hillBase = isPortrait ? 0.755 : 0.855;
+
       for (let c = 0; c < cols; c++) {
         const u = c / (cols - 1);
         const farWave =
@@ -543,16 +548,16 @@
           Math.cos(u * Math.PI * 11.2) * 0.5;
         // Slightly lower in the center valley so the tall tree rises dramatically
         const valleyDip = Math.exp(-Math.pow((u - 0.45) / 0.24, 2)) * 2.4;
-        this.mountainProfileFar[c] = Math.round(rows * 0.68 - farWave + valleyDip);
+        this.mountainProfileFar[c] = Math.round(rows * farBase - farWave + valleyDip);
 
         const nearWave =
           Math.sin(u * Math.PI * 3.1 + 2.2) * 1.4 +
           Math.cos(u * Math.PI * 7.3) * 0.7;
-        this.mountainProfileNear[c] = Math.round(rows * 0.74 - nearWave + valleyDip * 0.5);
+        this.mountainProfileNear[c] = Math.round(rows * nearBase - nearWave + valleyDip * 0.5);
 
         // Gentle snow hilltop cresting under the tree (u ≈ 0.43) and cabin (u ≈ 0.72)
         const hillCrest = Math.exp(-Math.pow((u - 0.50) / 0.38, 2)) * 3.4;
-        this.hillProfile[c] = Math.round(rows * 0.855 - hillCrest);
+        this.hillProfile[c] = Math.round(rows * hillBase - hillCrest);
       }
 
       // Diagonal Milky Way stardust (top-left to mid-right)
@@ -680,9 +685,10 @@
       }
 
       // 3. Shaded ASCII Full Moon (top-right)
-      const moonCx = Math.round(cols * 0.85);
-      const moonCy = Math.round(rows * 0.14);
-      const moonRx = Math.max(5.0, Math.min(8.5, cols * 0.056));
+      const isPortrait = cols < 74;
+      const moonCx = Math.round(cols * (isPortrait ? 0.83 : 0.85));
+      const moonCy = Math.round(rows * (isPortrait ? 0.13 : 0.14));
+      const moonRx = Math.max(4.0, Math.min(8.5, cols * (isPortrait ? 0.072 : 0.056)));
       const moonRy = moonRx * 0.54; // compensate monospace aspect ratio
 
       this.moonAnchor = { col: moonCx, row: moonCy, rx: moonRx, ry: moonRy };
@@ -786,7 +792,9 @@
       // 6. Handcrafted Cozy ASCII Cabin on the snowy hill to the right of the tree
       const cabinFade = smoothstep(0.6, 1.8, t);
       if (cabinFade > 0.01) {
-        const cabinCol = Math.round(cols * 0.64);
+        const cabinCol = isPortrait
+          ? Math.max(cols - 19, Math.round(cols * 0.67))
+          : Math.round(cols * 0.64);
         const anchorCol = clamp(cabinCol + 8, 0, cols - 1);
         const cabinBaseRow = this.hillProfile[anchorCol];
         const cabinTopRow = cabinBaseRow - CABIN_ART.length + 1;
@@ -893,11 +901,12 @@
       const sinP = Math.sin(this.cameraPitch);
 
       // Shift tree slightly left so it balances harmoniously with the cabin on the right,
-      // and lift centerY upward so the tall tree towers gracefully into the starry sky!
-      const centerX = cols * 0.44;
-      const centerY = rows * 0.49;
-      const scaleY = rows * 0.36;
-      const scaleX = scaleY * 1.88;
+      // and on narrow portrait screens (phones) keep it sleek & elevated above Wish me mell!
+      const isPortrait = cols < 74;
+      const centerX = cols * (isPortrait ? 0.43 : 0.44);
+      const centerY = rows * (isPortrait ? 0.435 : 0.49);
+      const scaleY = isPortrait ? Math.min(rows * 0.30, cols * 0.31) : rows * 0.36;
+      const scaleX = scaleY * (isPortrait ? 1.72 : 1.88);
 
       // Project 3D star core to screen coordinates for radiant bloom in renderer
       if (t >= 8.3) {
