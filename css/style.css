@@ -467,7 +467,7 @@ body.revealed .app-shell {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: 0;
   overflow: hidden;
 }
 
@@ -822,7 +822,7 @@ body.revealed .app-shell {
 @media (max-width: 600px) {
   .app-shell { padding: 8px; }
   .terminal-window { border-radius: 12px; }
-  .canvas-stage { padding: 4px; }
+  .canvas-stage { padding: 0; }
   .terminal-footer { justify-content: center; padding: 8px 10px; }
   .status-group { display: none; }
   .controls-group { justify-content: center; gap: 6px; }

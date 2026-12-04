@@ -37,6 +37,9 @@
       this.cellW = 9;
       this.cellH = 16;
       this.fontSize = 14;
+      this.baseRows = engine.rows || 54;
+      this.logicalW = 0;
+      this.logicalH = 0;
 
       this.resize();
     }
@@ -47,44 +50,41 @@
 
     resize() {
       const parent = this.canvas.parentElement;
-      const availW = parent ? parent.clientWidth : window.innerWidth;
-      const availH = parent ? parent.clientHeight : window.innerHeight;
+      const availW = Math.max(120, parent ? parent.clientWidth : window.innerWidth);
+      const availH = Math.max(120, parent ? parent.clientHeight : window.innerHeight);
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cols = this.engine.cols;
-      const rows = this.engine.rows;
-
-      // Compute cell dimensions to fit cleanly inside container while keeping crisp aspect ratio
       const charAspect = 0.56;
-      let cellW = Math.floor(availW / cols);
-      let cellH = Math.floor(cellW / charAspect);
 
-      if (cellH * rows > availH) {
-        cellH = Math.floor(availH / rows);
-        cellW = Math.max(4, Math.floor(cellH * charAspect));
-      }
+      // Adapt ASCII grid dimensions to fill the terminal stage edge-to-edge
+      const targetRows = Math.max(
+        38,
+        Math.min(this.baseRows, Math.round(availH / 13.5))
+      );
+      const cellH = availH / targetRows;
+      const targetCols = Math.max(56, Math.round(availW / (cellH * charAspect)));
+      const cellW = availW / targetCols;
 
-      cellW = Math.max(4, cellW);
-      cellH = Math.max(8, cellH);
+      this.engine.resizeGrid(targetCols, targetRows);
 
       this.cellW = cellW;
       this.cellH = cellH;
       this.fontSize = Math.max(8, Math.floor(cellH * 0.92));
+      this.logicalW = availW;
+      this.logicalH = availH;
 
-      const logicalW = cols * cellW;
-      const logicalH = rows * cellH;
-
-      this.canvas.style.width = `${logicalW}px`;
-      this.canvas.style.height = `${logicalH}px`;
-      this.canvas.width = Math.round(logicalW * dpr);
-      this.canvas.height = Math.round(logicalH * dpr);
+      this.canvas.style.width = `${availW}px`;
+      this.canvas.style.height = `${availH}px`;
+      this.canvas.width = Math.round(availW * dpr);
+      this.canvas.height = Math.round(availH * dpr);
 
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.ctx.textAlign = "center";
       this.ctx.textBaseline = "middle";
       this.ctx.font = `600 ${this.fontSize}px ${this.fontFamily}`;
 
-      // Draw current frame immediately so resize never flashes blank
+      // Re-render frame immediately so resize never flashes blank
+      this.engine.renderFrame(this.bannerText);
       this._draw();
     }
 
@@ -194,8 +194,8 @@
       const glows = this.engine.glowBuffer;
 
       ctx.shadowBlur = 0;
-      const totalW = cols * cellW;
-      const totalH = rows * cellH;
+      const totalW = this.logicalW || cols * cellW;
+      const totalH = this.logicalH || rows * cellH;
       if (this.transparent) {
         ctx.clearRect(0, 0, totalW, totalH);
       } else {
