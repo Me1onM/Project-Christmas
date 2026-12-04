@@ -3,3 +3,6 @@ Thumbs.db
 *.log
 .vscode/
 node_modules/
+
+# reference pictures used while designing (not needed by the site)
+pic/
