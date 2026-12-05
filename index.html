@@ -49,31 +49,50 @@
     </div>
   </div>
 
-  <!-- Main Glass Terminal ASCII Stage -->
+  <!-- Main Glass Terminal ASCII Stage + Clinging Momongas -->
   <main class="app-shell">
-    <section class="terminal-window">
-      <header class="terminal-header">
-        <div class="window-dots" aria-hidden="true">
-          <span class="dot red"></span>
-          <span class="dot yellow"></span>
-          <span class="dot green"></span>
-        </div>
-      </header>
-
-      <div class="canvas-stage">
-        <canvas id="ascii-canvas" aria-label="3D ASCII Christmas Tree Animation"></canvas>
+    <div class="terminal-wrap">
+      <!-- Momongas peeking from behind the terminal edges -->
+      <div class="momonga-layer back" aria-hidden="true">
+        <img class="momonga m-bear" src="assets/momonga/momonga-bear.png" alt="Momonga" draggable="false" />
+        <img class="momonga m-devil" src="assets/momonga/momonga-devil.png" alt="Momonga" draggable="false" />
+        <img class="momonga m-kuromi" src="assets/momonga/momonga-kuromi.png" alt="Momonga" draggable="false" />
+        <img class="momonga m-popcorn" src="assets/momonga/momonga-popcorn.png" alt="Momonga" draggable="false" />
+        <img class="momonga m-cookie" src="assets/momonga/momonga-cookie.png" alt="Momonga" draggable="false" />
       </div>
 
-      <footer class="terminal-footer">
-        <div class="controls-group">
-          <button id="btn-back" class="ctrl-btn" type="button" title="ย้อนกลับไปหน้าเปิดกล่องของขวัญ">↩ Gift</button>
-          <button id="btn-pause" class="ctrl-btn" type="button">⏸ Pause</button>
-          <button id="btn-restart" class="ctrl-btn" type="button">↻ Restart</button>
-          <button id="btn-mute" class="ctrl-btn" type="button">🔊 Mute</button>
-          <button id="btn-card" class="ctrl-btn accent" type="button">💌 Card</button>
+      <section class="terminal-window">
+        <header class="terminal-header">
+          <div class="window-dots" aria-hidden="true">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+        </header>
+
+        <div class="canvas-stage">
+          <canvas id="ascii-canvas" aria-label="3D ASCII Christmas Tree Animation"></canvas>
         </div>
-      </footer>
-    </section>
+
+        <footer class="terminal-footer">
+          <div class="controls-group">
+            <button id="btn-back" class="ctrl-btn" type="button" title="ย้อนกลับไปหน้าเปิดกล่องของขวัญ">↩ Gift</button>
+            <button id="btn-pause" class="ctrl-btn" type="button">⏸ Pause</button>
+            <button id="btn-restart" class="ctrl-btn" type="button">↻ Restart</button>
+            <button id="btn-mute" class="ctrl-btn" type="button">🔊 Mute</button>
+            <button id="btn-card" class="ctrl-btn accent" type="button">💌 Card</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- Momongas clinging right onto the front rim of the terminal -->
+      <div class="momonga-layer front" aria-hidden="true">
+        <img class="momonga m-peek-top" src="assets/momonga/momonga-peek.png" alt="Momonga" draggable="false" />
+        <img class="momonga m-mushroom" src="assets/momonga/momonga-mushroom.png" alt="Momonga" draggable="false" />
+        <img class="momonga m-peek-left" src="assets/momonga/momonga-peek.png" alt="Momonga" draggable="false" />
+        <img class="momonga m-peace" src="assets/momonga/momonga-peace.png" alt="Momonga" draggable="false" />
+      </div>
+    </div>
   </main>
 
   <!-- Wish me mell: the character living in the scene -->

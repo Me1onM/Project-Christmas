@@ -412,7 +412,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 58px 72px 24px;
   opacity: 0;
   transform: scale(0.97) translateY(10px);
   transition: opacity 1.4s ease 0.25s, transform 1.4s ease 0.25s;
@@ -423,9 +423,17 @@ body.revealed .app-shell {
   transform: none;
 }
 
+.terminal-wrap {
+  position: relative;
+  width: min(940px, 100%);
+  height: min(790px, 100%);
+}
+
 .terminal-window {
-  width: min(980px, 100%);
-  height: min(860px, 100%);
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
   background: var(--panel);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -438,6 +446,167 @@ body.revealed .app-shell {
     0 0 0 1px rgba(255, 255, 255, 0.03) inset,
     0 30px 80px rgba(0, 0, 0, 0.65),
     0 0 70px rgba(110, 140, 255, 0.14);
+}
+
+/* ------------------------------------------- Clinging Momonga Squad --- */
+.momonga-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.momonga-layer.back {
+  z-index: 1;
+}
+
+.momonga-layer.front {
+  z-index: 4;
+}
+
+.momonga {
+  position: absolute;
+  display: block;
+  height: auto;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 6px 12px rgba(2, 6, 18, 0.55));
+  transform-origin: center center;
+  animation: momongaWiggle var(--dur, 3.6s) ease-in-out var(--delay, 0s) infinite;
+  transition: filter 0.2s ease;
+}
+
+.momonga:hover {
+  filter: drop-shadow(0 8px 16px rgba(165, 215, 255, 0.45));
+}
+
+@keyframes momongaWiggle {
+  0%, 100% {
+    transform: translateY(0) rotate(var(--rot, 0deg)) scaleX(var(--flip, 1));
+  }
+  50% {
+    transform: translateY(-5px) rotate(calc(var(--rot, 0deg) + var(--sway, 4deg))) scaleX(var(--flip, 1));
+  }
+}
+
+.momonga.boing {
+  animation: momongaBoing 0.55s cubic-bezier(0.28, 0.84, 0.42, 1);
+}
+
+@keyframes momongaBoing {
+  0%   { transform: translateY(0) rotate(var(--rot, 0deg)) scaleX(var(--flip, 1)) scale(1); }
+  35%  { transform: translateY(-16px) rotate(calc(var(--rot, 0deg) + 8deg)) scaleX(var(--flip, 1)) scale(1.14, 0.92); }
+  70%  { transform: translateY(2px) rotate(calc(var(--rot, 0deg) - 5deg)) scaleX(var(--flip, 1)) scale(0.95, 1.06); }
+  100% { transform: translateY(0) rotate(var(--rot, 0deg)) scaleX(var(--flip, 1)) scale(1); }
+}
+
+/* Top edge Momongas */
+.m-bear {
+  width: 84px;
+  top: -54px;
+  left: -24px;
+  --rot: -14deg;
+  --sway: 4deg;
+  --dur: 3.4s;
+  --delay: 0.1s;
+}
+
+.m-devil {
+  width: 112px;
+  top: -64px;
+  left: 24%;
+  --rot: -4deg;
+  --sway: 5deg;
+  --dur: 3.9s;
+  --delay: 0.6s;
+}
+
+.m-peek-top {
+  width: 78px;
+  top: -52px;
+  right: 24%;
+  --rot: 5deg;
+  --sway: -5deg;
+  --dur: 3.2s;
+  --delay: 1.1s;
+}
+
+.m-kuromi {
+  width: 96px;
+  top: -62px;
+  right: -28px;
+  --rot: 10deg;
+  --sway: -4deg;
+  --dur: 3.7s;
+  --delay: 0.4s;
+}
+
+/* Left edge Momongas */
+.m-mushroom {
+  width: 74px;
+  top: 17%;
+  left: -46px;
+  --rot: -12deg;
+  --sway: 6deg;
+  --dur: 3.5s;
+  --delay: 0.9s;
+}
+
+.m-peek-left {
+  width: 72px;
+  top: 47%;
+  left: -42px;
+  --rot: 14deg;
+  --sway: -5deg;
+  --flip: -1;
+  --dur: 4.1s;
+  --delay: 1.5s;
+}
+
+/* Right edge Momongas */
+.m-popcorn {
+  width: 98px;
+  top: 15%;
+  right: -64px;
+  --rot: 8deg;
+  --sway: -5deg;
+  --dur: 3.8s;
+  --delay: 0.3s;
+}
+
+.m-peace {
+  width: 92px;
+  top: 47%;
+  right: -60px;
+  --rot: 6deg;
+  --sway: -4deg;
+  --dur: 3.3s;
+  --delay: 1.2s;
+}
+
+.m-cookie {
+  width: 96px;
+  bottom: 46px;
+  right: -66px;
+  --rot: -10deg;
+  --sway: 5deg;
+  --dur: 4.0s;
+  --delay: 0.7s;
+}
+
+.momonga-pop {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  font-size: 18px;
+  animation: momongaPopUp 0.95s ease-out forwards;
+}
+
+@keyframes momongaPopUp {
+  0%   { opacity: 0; transform: translate(-50%, 0) scale(0.5); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -44px) scale(1.25); }
 }
 
 .terminal-header {
@@ -828,6 +997,19 @@ body.revealed .app-shell {
 
 /* --------------------------------------------------------- Responsive --- */
 @media (max-width: 1200px) {
+  .app-shell {
+    padding: 50px 54px 20px;
+  }
+  .m-bear      { width: 72px; top: -46px; left: -18px; }
+  .m-devil     { width: 94px; top: -54px; left: 22%; }
+  .m-peek-top  { width: 68px; top: -46px; right: 22%; }
+  .m-kuromi    { width: 82px; top: -54px; right: -22px; }
+  .m-mushroom  { width: 64px; left: -38px; }
+  .m-peek-left { width: 62px; left: -36px; }
+  .m-popcorn   { width: 82px; right: -50px; }
+  .m-peace     { width: 78px; right: -50px; }
+  .m-cookie    { width: 80px; right: -54px; }
+
   .mell {
     width: clamp(90px, 11vw, 128px);
     left: 14px;
@@ -836,10 +1018,21 @@ body.revealed .app-shell {
 }
 
 @media (max-width: 600px) {
-  .app-shell { padding: 8px; }
+  .app-shell { padding: 44px 10px 10px; }
   .terminal-window { border-radius: 12px; }
   .terminal-header { padding: 9px 12px; }
   .canvas-stage { padding: 0; }
+
+  /* Keep top clinging Momongas super cute on phones, tuck side ones gently so nothing overflows */
+  .m-bear      { width: 54px; top: -36px; left: -4px; }
+  .m-devil     { width: 68px; top: -40px; left: 25%; }
+  .m-peek-top  { width: 50px; top: -35px; right: 22%; }
+  .m-kuromi    { width: 60px; top: -40px; right: -4px; }
+  .m-mushroom  { width: 42px; top: 22%; left: -10px; }
+  .m-peek-left { display: none; }
+  .m-popcorn   { display: none; }
+  .m-peace     { width: 46px; top: 36%; right: -8px; }
+  .m-cookie    { display: none; }
 
   /* Keep all 5 footer buttons cleanly on a single row */
   .terminal-footer {
@@ -925,7 +1118,8 @@ body.revealed .app-shell {
   .pulse-dot,
   .status-dot,
   .mell-frame,
-  .mell-spark {
+  .mell-spark,
+  .momonga {
     animation: none;
   }
   .mell { opacity: 1; transform: none; animation: none; }

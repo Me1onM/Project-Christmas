@@ -193,6 +193,25 @@
     });
   }
 
+  // Interactive Momongas clinging around the terminal frame (tap to bounce + sparkle!)
+  const momongas = document.querySelectorAll(".momonga");
+  const momongaIcons = ["💙", "✨", "💕", "⭐", "❄️"];
+  momongas.forEach((el) => {
+    el.addEventListener("click", (e) => {
+      el.classList.remove("boing");
+      void el.offsetWidth;
+      el.classList.add("boing");
+
+      const pop = document.createElement("span");
+      pop.className = "momonga-pop";
+      pop.textContent = momongaIcons[Math.floor(Math.random() * momongaIcons.length)];
+      pop.style.left = `${e.clientX}px`;
+      pop.style.top = `${e.clientY - 8}px`;
+      document.body.appendChild(pop);
+      setTimeout(() => pop.remove(), 1000);
+    });
+  });
+
   setTimeout(() => {
     if (!hasOpened) mellSay(mellCfg.introMessage || "กดเปิดของขวัญเลยนะ~ 🎁", 6000);
   }, 1800);
