@@ -555,7 +555,7 @@ body.revealed .app-shell {
 
 .m-peek-left {
   width: 72px;
-  top: 47%;
+  top: 40%;
   left: -42px;
   --rot: 14deg;
   --sway: -5deg;
